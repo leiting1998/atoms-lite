@@ -31,7 +31,7 @@ catch {
     reply.header('Set-Cookie', `atoms_session=${token}; HttpOnly; SameSite=Lax; Path=/${process.env.NODE_ENV === 'production' ? '; Secure' : ''}`);
     return { id };
 } });
-app.get('/api/health', async () => ({ ready: modelConfig.status().configured, mode: 'local-preview-unverified', modelConfigured: modelConfig.status().configured, reason: modelConfig.status().configured ? '本地沙箱预览模式：未自动测试' : '请在顶部“模型设置”配置 DeepSeek 密钥' }));
+app.get('/api/health', async () => ({ ready: modelConfig.status().configured, mode: 'local-preview-unverified', modelConfigured: modelConfig.status().configured, reason: modelConfig.status().configured ? '本地沙箱预览模式' : '请在顶部“模型设置”配置 DeepSeek 密钥' }));
 // Local-only shared machine configuration. No endpoint returns the secret.
 app.get('/api/model-config', async () => modelConfig.status());
 app.post('/api/model-config', async (req) => modelConfig.save(req.body as any));
