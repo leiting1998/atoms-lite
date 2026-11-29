@@ -1,0 +1,2 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {projectDisplayPath,codeProgressMessage} from '../server/project-progress.js';
+test('partial streamed args never show undefined or host paths',()=>{assert.equal(codeProgressMessage(undefined,'/tmp/session'),'正在生成代码…');assert.equal(projectDisplayPath('/tmp/session','/tmp/session'),'项目目录');assert.equal(projectDisplayPath('/tmp/session/src/App.jsx','/tmp/session'),'src/App.jsx');assert.equal(projectDisplayPath('/Users/private/secret','/tmp/session'),'项目文件')});

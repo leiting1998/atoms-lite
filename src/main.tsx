@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 async function api(path: string, body?: unknown) { const r = await fetch('/api' + path, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined }); const data = await r.json(); if (!r.ok)
-    throw Error(data.message || data.code); return data; }
+    throw Error(({RATE_LIMIT:'请求过于频繁，请稍后重试。',QUEUE_FULL:'当前生成队列已满，请稍后重试。',PROJECT_BUSY:'当前项目正在生成，请等待完成或先取消任务。'} as Record<string,string>)[data.code] || data.message || data.code); return data; }
 function App() {
     const [route, setRoute] = useState(location.hash.slice(1) || 'home'), [projects, setProjects] = useState<any[]>([]), [project, setProject] = useState<any>(null), [prompt, setPrompt] = useState(''), [error, setError] = useState(''), [tab, setTab] = useState('preview'), [query, setQuery] = useState(''), [health, setHealth] = useState<any>({});
     const [settings, setSettings] = useState(false), [model, setModel] = useState('deepseek-flash'), [apiKey, setApiKey] = useState(''), [configured, setConfigured] = useState(false), [settingStatus, setSettingStatus] = useState(''), [saving, setSaving] = useState(false);

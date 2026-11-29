@@ -1,3 +1,4 @@
+import {fileChanges} from './file-changes.js';
 import { normalizeSnapshot } from './project-validation.js';
 import type { Snapshot } from '../shared/project-snapshot.js';
 import { DatabaseSync } from 'node:sqlite';
@@ -32,6 +33,7 @@ export class Store {
     }
     migrateHistory() {
         for (const [table, column, ddl] of [
+            ['versions','changes_json','TEXT'],
             ['versions','is_pinned','INTEGER NOT NULL DEFAULT 0 CHECK(is_pinned IN (0,1))'],
             ['projects','history_policy','INTEGER NOT NULL DEFAULT 0 CHECK(history_policy IN (0,1))'],
             ['messages','task_id','TEXT REFERENCES tasks(id)'], ['messages','assistant_seq','INTEGER']
@@ -98,7 +100,7 @@ export class Store {
     update(id: string, status: string, phase: string | null, state: any) { if (['Succeeded','Failed','Cancelled'].includes(status) && state.dialogueArchiveVersion===1) { const {files,bundle,prompt,report,criteria,...kept}=state; state=kept; if(state.progress) { const {code,text,...progress}=state.progress; state.progress=progress; } } this.db.prepare('UPDATE tasks SET status=?,phase=?,state_json=? WHERE id=?').run(status, phase, JSON.stringify(state), id); }
     executing(id: string) { const t = this.task(id); if (!['Running', 'Validating'].includes(t.status) || t.phase === 'waiting')
         throw new Problem(409, 'TASK_NOT_EXECUTING'); return t; }
-    message(project: string, role: string, content: string) { this.db.prepare('INSERT INTO messages(id,project_id,role,content,created_at) VALUES(?,?,?,?,?)').run(uuid(), project, role, content, Date.now()); }
+    message(project: string, role: string, content: string, taskId?:string) { this.db.prepare('INSERT INTO messages(id,project_id,role,content,created_at,task_id) VALUES(?,?,?,?,?,?)').run(uuid(), project, role, content, Date.now(),taskId??null); }
     create(visitor: string, projectId: string, prompt: string, key: string, newProject = false, sourceVersionId?: string) {
         return this.transaction(() => {
             if (!prompt.trim() || prompt.length > 4000 || !key || !projectId)
@@ -123,9 +125,6 @@ export class Store {
                 throw new Problem(409, 'PREVIEW_VERSION_CHANGED');
             if (this.db.prepare("SELECT id FROM tasks WHERE project_id=? AND status IN ('Pending','Running','Validating')").get(projectId))
                 throw new Problem(409, 'PROJECT_BUSY');
-            const count = (this.db.prepare('SELECT count(*) n FROM tasks t JOIN projects p ON p.id=t.project_id WHERE p.visitor_id=? AND t.created_at>?').get(visitor, Date.now() - 3600000) as any).n;
-            if (count >= 20)
-                throw new Problem(429, 'RATE_LIMIT');
             const queued = (this.db.prepare("SELECT count(*) n FROM tasks WHERE status='Pending'").get() as any).n;
             if (queued >= 20)
                 throw new Problem(429, 'QUEUE_FULL');
@@ -133,7 +132,7 @@ export class Store {
             const base = p.current_version_id ? this.version(p.current_version_id) : null;
             const state = { dialogueArchiveVersion: 1, prompt, projectKind: base?.kind ?? 'react-vite', baseVersionId: p.current_version_id, snapshotSchema: 2, baseRevision: p.revision, files: base?.files ?? {}, criteria: [], plan: [], calls: 0, tools: 0, executionMs: 0, repairs: 0 };
             this.db.prepare('INSERT INTO tasks VALUES(?,?,\'Pending\',NULL,?,?,?,?)').run(id, projectId, JSON.stringify(state), Date.now(), key, requestHash);
-            this.message(projectId, 'user', prompt);
+            this.message(projectId, 'user', prompt,id);
             this.event(id, 'task.created', {});
             return this.task(id);
         });
@@ -144,13 +143,13 @@ export class Store {
     }
     catch {
         throw new Problem(422, 'VERSION_FORMAT_UNSUPPORTED');
-    } return { ...snapshot, id: v.id, projectId: v.project_id, createdAt: v.created_at, isPinned: !!v.is_pinned }; }
+    } return { ...snapshot, id: v.id, projectId: v.project_id, createdAt: v.created_at, isPinned: !!v.is_pinned, changes: v.changes_json ? JSON.parse(v.changes_json) : null }; }
     cancel(id: string) { return this.transaction(() => { const t = this.task(id); if (t.status === 'Cancelled')
         return t; if (!['Pending', 'Running', 'Validating'].includes(t.status))
         throw new Problem(409, 'TERMINAL'); const state = JSON.parse(t.state_json); state.progress = { phase: 'cancelled', message: '任务已取消，原有效应用保持不变', updatedAt: Date.now() }; state.finishedAt = Date.now(); this.update(id, 'Cancelled', null, state); this.event(id, 'task.cancelled', {}); return this.task(id); }); }
     saveGeneratedSnapshot(id: string, snapshot: Snapshot, summary: string) { return this.transaction(() => { const t = this.executing(id), state = JSON.parse(t.state_json), p = this.db.prepare('SELECT * FROM projects WHERE id=?').get(t.project_id) as any; if (state.projectKind !== snapshot.kind)
         throw new Problem(409, 'FORMAT_CHANGED'); if (p.revision !== state.baseRevision)
-        throw new Problem(409, 'STALE_BASE'); const versionId = uuid(); this.db.prepare('INSERT INTO versions(id,project_id,body_json,created_at,restore_key,request_hash) VALUES(?,?,?,?,NULL,NULL)').run(versionId, p.id, JSON.stringify(snapshot), Date.now()); this.db.prepare('UPDATE projects SET current_version_id=?,revision=revision+1,updated_at=? WHERE id=?').run(versionId, Date.now(), p.id); state.progress = { phase: 'completed', message: '代码已保存，可启动项目预览', updatedAt: Date.now() }; state.finishedAt = Date.now(); this.update(id, 'Succeeded', null, state); this.event(id, 'task.succeeded', { versionId, kind: snapshot.kind }); this.message(p.id, 'assistant', summary + '\n代码已保存。'); this.pruneVersions(p.id); return versionId; }); }
+        throw new Problem(409, 'STALE_BASE'); const versionId = uuid(); this.db.prepare('INSERT INTO versions(id,project_id,body_json,created_at,restore_key,request_hash) VALUES(?,?,?,?,NULL,NULL)').run(versionId, p.id, JSON.stringify(snapshot), Date.now()); this.db.prepare('UPDATE versions SET changes_json=? WHERE id=?').run(JSON.stringify(fileChanges(state.files||{},snapshot.files)),versionId); this.db.prepare('UPDATE projects SET current_version_id=?,revision=revision+1,updated_at=? WHERE id=?').run(versionId, Date.now(), p.id); state.progress = { phase: 'completed', message: '代码已保存，可启动项目预览', updatedAt: Date.now() }; state.finishedAt = Date.now(); this.update(id, 'Succeeded', null, state); this.event(id, 'task.succeeded', { versionId, kind: snapshot.kind }); this.message(p.id, 'assistant', summary + '\n代码已保存。'); this.pruneVersions(p.id); return versionId; }); }
     commit(id: string) {
         return this.transaction(() => {
             const t = this.executing(id), s = JSON.parse(t.state_json), p = this.db.prepare('SELECT * FROM projects WHERE id=?').get(t.project_id) as any;
