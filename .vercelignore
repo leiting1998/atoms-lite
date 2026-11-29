@@ -1,0 +1,11 @@
+.git
+.agents
+.codex
+.aws
+.vercel
+node_modules
+data
+.env*
+mai-specs
+tests
+scripts

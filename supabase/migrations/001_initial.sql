@@ -1,0 +1,15 @@
+CREATE SCHEMA IF NOT EXISTS atoms;
+REVOKE ALL ON SCHEMA atoms FROM PUBLIC;
+CREATE TABLE atoms.visitors(id text PRIMARY KEY,token_hash text NOT NULL UNIQUE);
+CREATE TABLE atoms.projects(id text PRIMARY KEY,visitor_id text NOT NULL REFERENCES atoms.visitors(id),name text NOT NULL,current_version_id text,revision integer NOT NULL DEFAULT 0,updated_at bigint NOT NULL,history_policy integer NOT NULL DEFAULT 0 CHECK(history_policy IN(0,1)));
+CREATE TABLE atoms.tasks(id text PRIMARY KEY,project_id text NOT NULL REFERENCES atoms.projects(id),status text NOT NULL CHECK(status IN('Pending','Running','Validating','Succeeded','Failed','Cancelled')),phase text,state_json text NOT NULL,created_at bigint NOT NULL,request_key text NOT NULL,request_hash text NOT NULL,run_token text,lease_expires_at bigint NOT NULL,next_event_seq bigint NOT NULL DEFAULT 0,UNIQUE(project_id,request_key));
+CREATE UNIQUE INDEX active_task ON atoms.tasks(project_id) WHERE status IN('Pending','Running','Validating');
+CREATE TABLE atoms.messages(id text PRIMARY KEY,project_id text NOT NULL REFERENCES atoms.projects(id),role text NOT NULL,content text NOT NULL,created_at bigint NOT NULL,task_id text REFERENCES atoms.tasks(id),assistant_seq integer,ordinal bigint GENERATED ALWAYS AS IDENTITY UNIQUE);
+CREATE UNIQUE INDEX assistant_message ON atoms.messages(task_id,assistant_seq) WHERE task_id IS NOT NULL AND assistant_seq IS NOT NULL;
+CREATE TABLE atoms.versions(id text PRIMARY KEY,project_id text NOT NULL REFERENCES atoms.projects(id),body_json text NOT NULL,created_at bigint NOT NULL,restore_key text,request_hash text,changes_json text,is_pinned integer NOT NULL DEFAULT 0 CHECK(is_pinned IN(0,1)),UNIQUE(project_id,restore_key));
+CREATE TABLE atoms.events(task_id text NOT NULL REFERENCES atoms.tasks(id),seq bigint NOT NULL,type text NOT NULL,payload text NOT NULL,PRIMARY KEY(task_id,seq));
+CREATE INDEX projects_owner ON atoms.projects(visitor_id,updated_at,id);
+CREATE INDEX tasks_project ON atoms.tasks(project_id,created_at,id);
+CREATE INDEX messages_project ON atoms.messages(project_id,ordinal);
+REVOKE ALL ON ALL TABLES IN SCHEMA atoms FROM PUBLIC;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA atoms FROM PUBLIC;

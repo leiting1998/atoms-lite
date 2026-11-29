@@ -1,15 +1,15 @@
 import { Store } from './store.js';
 /** Persist only public lifecycle summaries; never reasoning or arbitrary tool arguments; only generated HTML is previewed as text. */
-export function progress(store: Store, id: string, phase: string, message: string, extra: Record<string, unknown> = {}) { store.transaction(() => { const task = store.task(id); if (!['Running', 'Validating'].includes(task.status))
-    return; const state = JSON.parse(task.state_json); const changed = state.progress?.message !== message; state.progress = { phase, message, updatedAt: Date.now(), ...extra }; if (!state.startedAt)
-    state.startedAt = Date.now(); store.update(id, task.status, phase, state); if (changed)
-    store.event(id, 'execution.progress', { phase, message, updatedAt: state.progress.updatedAt }); }); }
+export async function progress(store: Store, id: string, token: string, phase: string, message: string, extra: Record<string, unknown> = {}) {
+    await store.mutate(id, token, async (state, task, tx) => { const changed = state.progress?.message !== message; state.progress = { phase, message, updatedAt: Date.now(), ...extra }; task.phase = phase; if (changed)
+        await store.event(tx, id, 'execution.progress', { phase, message, updatedAt: state.progress.updatedAt }); });
+}
 export function publicPiProgress(event: any): {
     phase: string;
     message: string;
     characters?: number;
     code?: string;
-    text?:string;
+    text?: string;
 } | null {
     if (event.type === 'message_start' && event.message?.role === 'assistant')
         return { phase: 'connecting', message: '请求已发送，等待模型输出…' };
@@ -27,7 +27,7 @@ export function publicPiProgress(event: any): {
             return { phase: 'generating', message: '生成 ' + (entry?.[0] || 'index.html'), characters: code.length, code };
         }
         if (e?.type === 'text_delta')
-            return { phase: 'responding', message: '正在接收模型响应', text:(e.partial?.content||[]).filter((x:any)=>x.type==='text').map((x:any)=>x.text).join('').slice(0,32000) }; 
+            return { phase: 'responding', message: '正在接收模型响应', text: (e.partial?.content || []).filter((x: any) => x.type === 'text').map((x: any) => x.text).join('').slice(0, 32000) };
     }
     return null;
 }

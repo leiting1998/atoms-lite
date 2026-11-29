@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN" data-generated-by="my-render-design-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Vercel 与 Supabase</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=account_tree,code,database,folder,route&amp;display=block">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <script defer src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/highlight.min.js"></script>
+  <!-- 下方样式和首屏 SVG 是示例，可按方案主题调整配色、字体与构图。 -->
+  <style>
+    :root {
+      color-scheme: light dark;
+      --system-accent: #315db6;
+      --accent: var(--project-accent, var(--system-accent));
+      --page: #f7f8fa;
+      --panel: #fff;
+      --soft: #eff1f5;
+      --ink: #172132;
+      --muted: #515d6d;
+      --line: #d9dee7;
+      font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--page);
+      color: var(--ink);
+    }
+    @supports (color: AccentColor) {
+      :root { --system-accent: AccentColor; }
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #12161e;
+        --panel: #1a202b;
+        --soft: #222a38;
+        --ink: #edf0f5;
+        --muted: #b1bdd0;
+        --line: #384353;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      max-width: 76rem;
+      margin: 0 auto;
+      padding: 0 clamp(1rem, 4vw, 3.5rem);
+      line-height: 1.7;
+      accent-color: var(--accent);
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: .25em; }
+    p, ul { margin: .6rem 0 0; }
+    h1, h2, h3 { margin: 0; line-height: 1.25; }
+    h1 { font-size: clamp(2.35rem, 4.4vw, 3.75rem); letter-spacing: -.045em; text-wrap: balance; }
+    h2 { font-size: clamp(1.45rem, 3vw, 2rem); }
+    h3 { font-size: 1.12rem; }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      gap: clamp(1.25rem, 4vw, 3rem);
+      align-items: center;
+      padding-block: clamp(2.5rem, 8vw, 6rem) clamp(1.75rem, 5vw, 3.5rem);
+      border-top: 4px solid var(--accent);
+    }
+    .eyebrow { margin: 0 0 .8rem; color: var(--muted); font-size: .85rem; font-weight: 650; }
+    .lead { max-width: 32em; margin-top: 1rem; color: var(--muted); font-size: 1.1rem; }
+    .hero-graphic, .diagram, .table-scroll {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--panel);
+    }
+    .hero-graphic { margin: 0; padding: clamp(.6rem, 1.6vw, 1.15rem); }
+    .hero-graphic svg { display: block; width: 100%; height: auto; color: var(--ink); }
+    .hero-graphic .track { fill: none; stroke: var(--line); }
+    .hero-graphic .route { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+    .hero-graphic .arrow { fill: var(--accent); }
+    .hero-graphic .node { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+    .hero-graphic .node-primary { fill: var(--soft); stroke: var(--accent); stroke-width: 2; }
+    .hero-graphic .node-kind { fill: var(--muted); font-size: 15px; }
+    .hero-graphic .node-label { fill: currentColor; font-size: 21px; font-weight: 650; }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem 1.25rem;
+      padding-block: .8rem;
+      border-block: 1px solid var(--line);
+      font-size: .92rem;
+    }
+    main { padding-bottom: 4rem; }
+    section { padding-block: clamp(1.55rem, 4vw, 2.75rem); border-bottom: 1px solid var(--line); }
+    section > p, section > ul { max-width: 58em; }
+    section > h3 { margin-top: 1.4rem; }
+    figure { margin: 1rem 0 0; }
+    .diagram, .table-scroll { padding: clamp(.75rem, 2vw, 1.25rem); }
+    .diagram-output, .table-scroll, pre { overflow-x: auto; }
+    .diagram-output > svg {
+      display: block;
+      width: clamp(calc(var(--diagram-width) * .85), 100%, var(--diagram-width));
+      max-width: none !important;
+      height: auto;
+      margin-inline: auto;
+    }
+    figcaption, summary { color: var(--muted); font-size: .9rem; }
+    .diagram-output:not([hidden]) + figcaption { margin-top: .8rem; }
+    summary { cursor: pointer; margin-top: .45rem; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: .5rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    pre, code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+    pre {
+      margin: .7rem 0 0;
+      padding: .9rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      background: var(--soft);
+      font-size: .88rem;
+      line-height: 1.6;
+      tab-size: 2;
+    }
+    pre > code.hljs { padding: 0; background: transparent; }
+    :not(pre) > code { overflow-wrap: anywhere; }
+    .material-symbols-outlined { display: none; }
+    .symbols-ready .material-symbols-outlined {
+      display: inline-block;
+      margin-inline-end: .4rem;
+      vertical-align: -.12em;
+      color: var(--muted);
+      font: normal 1.25rem/1 "Material Symbols Outlined";
+      font-feature-settings: "liga";
+      white-space: nowrap;
+    }
+    @media (max-width: 46rem) {
+      .hero { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">技术方案 · 开发者审阅</p>
+      <h1>Vercel 与 Supabase</h1>
+      <p class="lead">云端部署与持久化</p>
+    </div>
+    <figure class="hero-graphic">
+      <svg viewBox="0 0 530 230" role="img" aria-labelledby="hero-title hero-desc">
+        <title id="hero-title">Vercel 与 Supabase</title>
+        <desc id="hero-desc">将本地运行链路迁入云端，以数据库保证跨实例正确性。</desc>
+        <defs>
+          <marker id="hero-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path class="arrow" d="M0 0 L8 4 L0 8 Z"></path>
+          </marker>
+        </defs>
+        <path class="track" d="M18 43H512 M18 187H512 M265 16V214" stroke-dasharray="4 5"></path>
+        <path class="route" d="M145 116H186" marker-end="url(#hero-arrow)"></path>
+        <path class="route" d="M342 116H382" marker-end="url(#hero-arrow)"></path>
+        <rect class="node" x="14" y="81" width="130" height="70" rx="10"></rect>
+        <rect class="node-primary" x="187" y="69" width="155" height="94" rx="12"></rect>
+        <rect class="node" x="384" y="81" width="132" height="70" rx="10"></rect>
+        <g text-anchor="middle">
+          <text class="node-kind" x="79" y="105">交互</text>
+          <text class="node-label" x="79" y="131">浏览器</text>
+          <text class="node-kind" x="265" y="105">执行</text>
+          <text class="node-label" x="265" y="131">Vercel</text>
+          <text class="node-kind" x="450" y="105">持久化</text>
+          <text class="node-label" x="450" y="131">Supabase</text>
+        </g>
+      </svg>
+      <figcaption>同域 API 执行任务，Postgres 保存项目与执行状态。</figcaption>
+    </figure>
+  </header>
+  <nav aria-label="页内目录">
+    <a href="#architecture">架构</a><a href="#flow">任务</a><a href="#code">事务</a><a href="#rules">规则</a><a href="#files">文件</a>
+  </nav>
+  <main>
+    <section id="architecture"><h2>部署与执行边界</h2><figure data-diagram><div class="diagram-output" tabindex="0" hidden></div><figcaption>项目数据以 Postgres 为准，临时目录仅服务单次执行。</figcaption><details><summary>查看图源</summary><pre data-mermaid>flowchart LR
+ accTitle: 部署与执行边界
+ B[浏览器] --&gt; V[Vercel 静态资源]
+ B --&gt; A[Fastify Function]
+ A --&gt; P[Supabase Postgres]
+ A --&gt; W[waitUntil 单任务运行]
+ W --&gt; M[DeepSeek 与 Pi]
+ W --&gt; P
+ W --&gt; T[临时目录 /tmp]</pre></details></figure></section><section id="flow"><h2>任务生命周期</h2><figure data-diagram><div class="diagram-output" tabindex="0" hidden></div><figcaption>取消与提交竞争由数据库事务裁决；过期执行者不能继续写入。</figcaption><details><summary>查看图源</summary><pre data-mermaid>stateDiagram-v2
+ accTitle: 任务生命周期
+ [*] --&gt; Pending
+ Pending --&gt; Running: 30秒内认领并写210秒执行期限
+ Running --&gt; Validating
+ Validating --&gt; Succeeded: 校验执行权并原子提交
+ Pending --&gt; Failed: 派发丢失且租约到期
+ Running --&gt; Failed: 超时或执行错误
+ Validating --&gt; Failed: 校验失败
+ Pending --&gt; Cancelled
+ Running --&gt; Cancelled
+ Validating --&gt; Cancelled</pre></details></figure></section><section id="code"><h2>核心事务 · 拟议代码</h2><pre tabindex="0"><code class="language-typescript">// api/index.ts 的派发语义：具体 adapter 待部署探针验证
+const task = await store.create(visitorId, input);
+waitUntil(generator.runTask(task.id).catch(error =&gt; recordSafeFailure(task.id, error)));
+return task; // 重复请求也可派发；认领只有一个胜者
+
+// store.ts：最终提交事务，与 cancel / restore 共用 project -&gt; task 锁序
+return transaction(async tx =&gt; {
+  const project = await lockProject(tx, projectId);
+  const task = await lockTask(tx, taskId);
+  if (task.run_token !== runToken || task.lease_expires_at &lt;= await nowMs(tx))
+    throw new Problem(409, &#x27;EXECUTION_EXPIRED&#x27;);
+  if (![&#x27;Running&#x27;, &#x27;Validating&#x27;].includes(task.status) || task.phase === &#x27;waiting&#x27;)
+    throw new Problem(409, &#x27;TASK_NOT_EXECUTING&#x27;);
+  const state = JSON.parse(task.state_json);
+  if (project.revision !== state.baseRevision) throw new Problem(409, &#x27;STALE_BASE&#x27;);
+  if (snapshot.kind !== state.projectKind) throw new Problem(409, &#x27;FORMAT_CHANGED&#x27;);
+  const versionId = await insertNormalizedVersion(tx, project, snapshot);
+  await updateProjectRevision(tx, project.id, versionId);
+  await markSucceededAndAppendEventAndMessage(tx, task, versionId, summary);
+  await pruneUnpinnedExceptCurrent(tx, project.id);
+  return versionId;
+});
+</code></pre></section><section id="revision"><h2>派发期限与异步门禁</h2><p>Pending 创建即写30秒期限；认领后210秒执行权，180秒模型预算。全部状态转换按项目、任务顺序加锁，数据库时钟判定到期。</p><p>数据库使用 pg Pool，事务限定同一 client。工具与模型请求 await 授权，订阅写入串行队列；两类成功统一原子提交，终态后禁止尾写。</p></section><section id="rules"><h2>数据与访问规则</h2><p>六张业务表迁移至私有 schema。项目锁先于任务锁，版本、revision、终态和事件原子提交。完整字段及约束见相邻 Markdown 方案。</p><p>匿名 cookie 保留项目归属；云端模型配置只读。受邀访问、密钥归属及旧库迁移尚需业务确认。</p><p>Preview 与 Production 使用独立数据库。临时文件不承担持久化，失败保留上次有效版本。</p></section><section id="files"><h2>变更文件</h2><pre tabindex="0"><code class="language-diff">+ api/index.ts
++ server/app.ts
++ server/database.ts
++ supabase/migrations/001_initial.sql
++ vercel.json
+! server/store.ts
+! server/generate.ts
+! server/pi-builder.ts
+! server/extensions/plan-mode/index.ts
+! server/index.ts
+! server/model-config.ts
+! src/main.tsx
+! package.json
+! README.md</code></pre><p>复用现有业务路由与 Pi；新增数据库事务和函数运行边界。</p></section>
+  </main>
+  <script type="module">
+    window.hljs?.highlightAll();
+    document.fonts.load('20px "Material Symbols Outlined"').then(fonts => {
+      if (fonts.length) document.documentElement.classList.add('symbols-ready');
+    }).catch(() => {});
+
+    const diagrams = [...document.querySelectorAll('[data-diagram]')];
+    if (diagrams.length) {
+      try {
+        const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11.16.0/dist/mermaid.esm.min.mjs');
+        const colorScheme = matchMedia('(prefers-color-scheme: dark)');
+        let pending = Promise.resolve();
+        let renderedTheme;
+
+        async function renderDiagrams() {
+          const theme = colorScheme.matches ? 'dark' : 'neutral';
+          if (theme === renderedTheme) return;
+          mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'strict',
+            suppressErrorRendering: true,
+            htmlLabels: false,
+            theme,
+            fontFamily: getComputedStyle(document.body).fontFamily
+          });
+          for (const [index, figure] of diagrams.entries()) {
+            const output = figure.querySelector('.diagram-output');
+            const source = figure.querySelector('[data-mermaid]');
+            try {
+              const { svg } = await mermaid.render(`review-${theme}-${index + 1}`, source.textContent.trim());
+              output.innerHTML = svg;
+              const drawing = output.querySelector('svg');
+              drawing.style.setProperty('--diagram-width', `${drawing.viewBox.baseVal.width}px`);
+              output.hidden = false;
+              source.closest('details').hidden = true;
+            } catch (error) {
+              output.hidden = true;
+              source.closest('details').hidden = false;
+              console.warn('图表未能绘制', error);
+            }
+          }
+          renderedTheme = theme;
+        }
+
+        function scheduleRender() {
+          pending = pending.then(renderDiagrams);
+        }
+
+        colorScheme.addEventListener('change', scheduleRender);
+        scheduleRender();
+      } catch (error) {
+        console.warn('图表组件未能加载', error);
+      }
+    }
+  </script>
+</body>
+</html>

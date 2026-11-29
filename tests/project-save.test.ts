@@ -1,35 +1,4 @@
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Store, hash } from '../server/store.js';
-import { canonicalizeReact } from '../server/project-validation.js';
-const snapshot = () => canonicalizeReact({ 'src/App.jsx': "import React from 'react';export default function App(){return <h1>Test</h1>}", 'src/styles.css': '' });
-test('React save, version restore read and cancellation protection', () => { const s = new Store(':memory:'); try {
-    s.db.prepare('INSERT INTO visitors VALUES(?,?)').run('v', hash('x'));
-    const t = s.create('v', 'p', 'test', 'k', true);
-    s.update(t.id, 'Running', 'editing', JSON.parse(t.state_json));
-    const id = s.saveGeneratedSnapshot(t.id, snapshot(), 'done');
-    assert.equal(s.version(id).kind, 'react-vite');
-    const next = s.create('v', 'p', 'change', 'k2');
-    assert.equal(JSON.parse(next.state_json).projectKind, 'react-vite');
-    s.cancel(next.id);
-    assert.throws(() => s.saveGeneratedSnapshot(next.id, snapshot(), 'late'));
-    assert.equal(s.own('p', 'v').current_version_id, id);
-}
-finally {
-    s.db.close();
-} });
-test('legacy projects retain HTML format during iteration', () => { const s = new Store(':memory:'); try {
-    s.db.prepare('INSERT INTO visitors VALUES(?,?)').run('v', hash('x'));
-    s.db.prepare('INSERT INTO projects(id,visitor_id,name,current_version_id,revision,updated_at) VALUES(?,?,?,NULL,0,?)').run('old', 'v', 'Legacy', Date.now());
-    s.db.prepare('INSERT INTO versions(id,project_id,body_json,created_at,restore_key,request_hash) VALUES(?,?,?,?,NULL,NULL)').run('old-version', 'old', JSON.stringify({ files: { 'index.html': '<html>old</html>' }, bundle: '<html>old</html>', report: {} }), Date.now());
-    s.db.prepare('UPDATE projects SET current_version_id=? WHERE id=?').run('old-version', 'old');
-    const t = s.create('v', 'old', 'change old HTML', 'k');
-    assert.equal(JSON.parse(t.state_json).projectKind, 'legacy-html');
-    s.update(t.id, 'Running', 'editing', JSON.parse(t.state_json));
-    assert.throws(() => s.saveGeneratedSnapshot(t.id, snapshot(), 'wrong format'));
-    const id = s.saveGeneratedSnapshot(t.id, { schemaVersion: 2, kind: 'legacy-html', files: { 'index.html': '<html>new</html>' }, bundle: '<html>new</html>', report: {} }, 'updated');
-    assert.equal(s.version(id).kind, 'legacy-html');
-}
-finally {
-    s.db.close();
-} });
+import {test,fixture,save,snapshot} from './db-fixture.js';
+test('React persistence and no-change success keep revision and version stable',async()=>{const f=await fixture(),s=f.s;try{const a=await save(s,'a');assert.equal((await s.version(a.id)).kind,'react-vite');const t=await s.create('v','p','no change','b'),token=(await s.claim(t.id))!;assert.equal(await s.finishSuccess(t.id,token,snapshot(),false,{todos:[{completed:true}]}),a.id);assert.equal((await s.own('p','v')).revision,1);assert.equal((await s.task(t.id)).status,'Succeeded');await assert.rejects(s.reserveCall(t.id,token),/TASK_NOT_EXECUTING/)}finally{await f.close()}});
+test('legacy snapshots retain their format and policy',async()=>{const f=await fixture(),s=f.s;try{await s.transaction(async tx=>{await tx.query("INSERT INTO atoms.projects(id,visitor_id,name,updated_at,current_version_id) VALUES('old','v','legacy',0,'version')");await tx.query("INSERT INTO atoms.versions(id,project_id,body_json,created_at) VALUES('version','old',$1,0)",[JSON.stringify({bundle:'<html>old</html>'})])});const t=await s.create('v','old','change','k'),token=(await s.claim(t.id))!;assert.equal(JSON.parse(t.state_json).projectKind,'legacy-html');await assert.rejects(s.finishSuccess(t.id,token,snapshot(),true,{todos:[{completed:true}]}),/FORMAT_CHANGED/);assert.equal((await s.own('old','v')).history_policy,0)}finally{await f.close()}});

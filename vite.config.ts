@@ -1,2 +1,2 @@
 import { defineConfig } from 'vite';
-export default defineConfig({server:{proxy:{'/api':'http://localhost:3000'}},build:{outDir:'dist'}});
+export default defineConfig({server:{host:'localhost',strictPort:true,proxy:{'/api':'http://127.0.0.1:3000'}},build:{outDir:'dist'}});

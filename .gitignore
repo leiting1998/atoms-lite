@@ -89,3 +89,16 @@ node_modules/
 dist/
 data/
 .env
+
+.env.*
+!.env.*.example
+.vercel/
+.vercel
+.env*.local
+
+# Local tooling and credentials
+.aws/
+.codex/
+.agents/
+.DS_Store
+!.env.example

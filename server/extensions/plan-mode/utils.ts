@@ -1,4 +1,4 @@
-// Source: Pi coding-agent 1.7.0 examples/extensions/plan-mode/utils.ts (MIT); vendored unchanged below.
+// Source: Pi coding-agent 1.7.0 examples/extensions/plan-mode/utils.ts (MIT); adapted below for Chinese protocol markers.
 /**
  * Pure utility functions for plan mode.
  * Extracted for testability.
@@ -131,7 +131,7 @@ export function extractTodoItems(message: string): TodoItem[] {
 	// Take the LAST "Plan:" section: since getTextContent includes thinking blocks,
 	// a draft in the reasoning block can precede the user-visible plan in the text
 	// block — the text block comes last in content order.
-	const headers = [...message.matchAll(/\*{0,2}Plan:\*{0,2}\s*\n/gi)];
+	const headers = [...message.matchAll(/\*{0,2}(?:Plan|计划|执行计划)\s*[:：]\*{0,2}\s*\n/gi)];
 	if (headers.length === 0) return items;
 	const lastHeader = headers[headers.length - 1];
 	const planSection = message.slice((lastHeader.index ?? 0) + lastHeader[0].length);
@@ -157,7 +157,7 @@ export function extractTodoItems(message: string): TodoItem[] {
 export function extractDoneSteps(message: string): number[] {
 	const steps: number[] = [];
 	// Canonical and bracket variants: [DONE:1], [DONE: 1], [DONE 1], [Done:1]
-	for (const match of message.matchAll(/\[DONE\s*:?\s*(\d+)\]/gi)) {
+	for (const match of message.matchAll(/\[(?:DONE|已完成)\s*[:：]?\s*(\d+)\]/gi)) {
 		steps.push(Number(match[1]));
 	}
 	// "Done: 1" without brackets

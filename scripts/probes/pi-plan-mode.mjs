@@ -18,7 +18,7 @@ const extension=pi=>{
  pi.on('turn_end',event=>{if(mode==='execute'){markCompletedSteps((event.message.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('\n'),todos);events.push('todo-update')}});
  pi.on('agent_end',event=>{if(mode!=='plan')return;const msg=[...event.messages].reverse().find(m=>m.role==='assistant');todos=extractTodoItems((msg?.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('\n'));if(!todos.length)return;pi.appendEntry('plan-mode',{todos,executing:true});mode='execute';pi.setActiveTools(['read','edit','write']);events.push('automatic-execution');pi.sendMessage({customType:'plan-mode-execute',content:'执行需求计划，使用 edit 修改标题，完成后输出 [DONE:1]。',display:false},{triggerTurn:true,deliverAs:'followUp'})});
 };
-let session;const store=new Store(':memory:');
+let session;const store=new Store(process.env.DATABASE_URL||'');
 try{
  const loader=new DefaultResourceLoader({cwd:dir,agentDir:dir,settingsManager:settings,noExtensions:true,noSkills:true,noThemes:true,noPromptTemplates:true,extensionFactories:[extension],systemPromptOverride:()=> 'Offline scripted probe.'});await loader.reload();
  const ops={readFile:read,access};const tools=[createReadToolDefinition(dir,{operations:ops}),createEditToolDefinition(dir,{operations:{...ops,writeFile:write}}),createWriteToolDefinition(dir,{operations:{writeFile:write,mkdir:async p=>{if(relative(dir,p).startsWith('..'))throw Error('PROJECT_PATH_DENIED')}}})];
@@ -38,8 +38,9 @@ try{
  };
  await session.prompt('修改页面标题');
  assert.equal(calls,5);assert.ok(blocked>=1,'planning write must be denied');assert.equal(mode,'execute');assert.equal(todos[0]?.completed,true);assert.match(files.get('src/App.jsx'),/After/);assert.equal(files.get('src/styles.css'),base['src/styles.css']);assert.ok(!session.getActiveToolNames().includes('bash'));await assert.rejects(()=>read(resolve(dir,'../secret')),/PROJECT_PATH_DENIED/);
- store.db.prepare('INSERT INTO visitors VALUES(?,?)').run('v',hash('offline'));const task=store.create('v','p','probe','k',true);store.update(task.id,'Running',null,JSON.parse(task.state_json));const snapshot=canonicalizeReact(Object.fromEntries(files));const vid=store.saveGeneratedSnapshot(task.id,snapshot,'offline probe');assert.match(store.version(vid).files['src/App.jsx'],/After/);
- const broken={...Object.fromEntries(files),'src/App.jsx':"import Missing from './missing';export default Missing"};assert.throws(()=>canonicalizeReact(broken));assert.equal(store.own('p','v').current_version_id,vid);
- const cancelled=store.create('v','p','cancel test','cancel');store.cancel(cancelled.id);assert.throws(()=>store.saveGeneratedSnapshot(cancelled.id,snapshot,'late'));assert.equal(store.own('p','v').current_version_id,vid);
+ await store.addVisitor('probe-'+Date.now(),hash('offline-'+Date.now()));
+ const visitor='probe-'+Date.now();await store.addVisitor(visitor,hash(visitor));const project='probe-'+Date.now();const task=await store.create(visitor,project,'probe','k',true);const token=await store.claim(task.id);const snapshot=canonicalizeReact(Object.fromEntries(files));const vid=await store.finishSuccess(task.id,token,snapshot,true,{todos:[{completed:true}]});assert.match((await store.version(vid)).files['src/App.jsx'],/After/);
+ const broken={...Object.fromEntries(files),'src/App.jsx':"import Missing from './missing';export default Missing"};assert.throws(()=>canonicalizeReact(broken));assert.equal((await store.own(project,visitor)).current_version_id,vid);
+ const cancelled=await store.create(visitor,project,'cancel test','cancel');const cancelToken=await store.claim(cancelled.id);await store.cancel(cancelled.id);await assert.rejects(store.finishSuccess(cancelled.id,cancelToken,snapshot,true,{todos:[{completed:true}]}));assert.equal((await store.own(project,visitor)).current_version_id,vid);
  console.log(JSON.stringify({passed:true,planningWriteBlocked:blocked>=1,cancelledSaveBlocked:true,realPiSession:true,model:'scripted offline, no network',calls,mode,todos,events,unchangedFilePreserved:true,pathEscapeBlocked:true,invalidSnapshotNotSaved:true,versionSaved:true},null,2));
-}finally{session?.dispose();store.db.close();rmSync(dir,{recursive:true,force:true})}
+}finally{session?.dispose();await store.db.close();rmSync(dir,{recursive:true,force:true})}
