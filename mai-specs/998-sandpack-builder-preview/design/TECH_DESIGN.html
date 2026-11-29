@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="zh-CN" data-generated-by="my-render-design-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>Sandpack Builder 技术方案</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=account_tree,code,database,folder,route&amp;display=block">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <script defer src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/highlight.min.js"></script>
+  <!-- 下方样式和首屏 SVG 是示例，可按方案主题调整配色、字体与构图。 -->
+  <style>
+    :root {
+      color-scheme: light dark;
+      --project-accent: #5b5cf6;
+      --system-accent: #5b5cf6;
+      --accent: var(--project-accent, var(--system-accent));
+      --page: #f7f8fa;
+      --panel: #fff;
+      --soft: #eff1f5;
+      --ink: #172132;
+      --muted: #515d6d;
+      --line: #d9dee7;
+      font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--page);
+      color: var(--ink);
+    }
+    @supports (color: AccentColor) {
+      :root { --system-accent: AccentColor; }
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #12161e;
+        --panel: #1a202b;
+        --soft: #222a38;
+        --ink: #edf0f5;
+        --muted: #b1bdd0;
+        --line: #384353;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      max-width: 76rem;
+      margin: 0 auto;
+      padding: 0 clamp(1rem, 4vw, 3.5rem);
+      line-height: 1.7;
+      accent-color: var(--accent);
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: .25em; }
+    p, ul { margin: .6rem 0 0; }
+    h1, h2, h3 { margin: 0; line-height: 1.25; }
+    h1 { font-size: clamp(2.35rem, 4.4vw, 3.75rem); letter-spacing: -.045em; text-wrap: balance; }
+    h2 { font-size: clamp(1.45rem, 3vw, 2rem); }
+    h3 { font-size: 1.12rem; }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      gap: clamp(1.25rem, 4vw, 3rem);
+      align-items: center;
+      padding-block: clamp(2.5rem, 8vw, 6rem) clamp(1.75rem, 5vw, 3.5rem);
+      border-top: 4px solid var(--accent);
+    }
+    .eyebrow { margin: 0 0 .8rem; color: var(--muted); font-size: .85rem; font-weight: 650; }
+    .lead { max-width: 32em; margin-top: 1rem; color: var(--muted); font-size: 1.1rem; }
+    .hero-graphic, .diagram, .table-scroll {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--panel);
+    }
+    .hero-graphic { margin: 0; padding: clamp(.6rem, 1.6vw, 1.15rem); }
+    .hero-graphic svg { display: block; width: 100%; height: auto; color: var(--ink); }
+    .hero-graphic .track { fill: none; stroke: var(--line); }
+    .hero-graphic .route { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+    .hero-graphic .arrow { fill: var(--accent); }
+    .hero-graphic .node { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+    .hero-graphic .node-primary { fill: var(--soft); stroke: var(--accent); stroke-width: 2; }
+    .hero-graphic .node-kind { fill: var(--muted); font-size: 15px; }
+    .hero-graphic .node-label { fill: currentColor; font-size: 21px; font-weight: 650; }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem 1.25rem;
+      padding-block: .8rem;
+      border-block: 1px solid var(--line);
+      font-size: .92rem;
+    }
+    main { padding-bottom: 4rem; }
+    section { padding-block: clamp(1.55rem, 4vw, 2.75rem); border-bottom: 1px solid var(--line); }
+    section > p, section > ul { max-width: 58em; }
+    section > h3 { margin-top: 1.4rem; }
+    figure { margin: 1rem 0 0; }
+    .diagram, .table-scroll { padding: clamp(.75rem, 2vw, 1.25rem); }
+    .diagram-output, .table-scroll, pre { overflow-x: auto; }
+    .diagram-output > svg {
+      display: block;
+      width: clamp(calc(var(--diagram-width) * .85), 100%, var(--diagram-width));
+      max-width: none !important;
+      height: auto;
+      margin-inline: auto;
+    }
+    figcaption, summary { color: var(--muted); font-size: .9rem; }
+    .diagram-output:not([hidden]) + figcaption { margin-top: .8rem; }
+    summary { cursor: pointer; margin-top: .45rem; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: .5rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    pre, code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+    pre {
+      margin: .7rem 0 0;
+      padding: .9rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      background: var(--soft);
+      font-size: .88rem;
+      line-height: 1.6;
+      tab-size: 2;
+    }
+    pre > code.hljs { padding: 0; background: transparent; }
+    :not(pre) > code { overflow-wrap: anywhere; }
+    .material-symbols-outlined { display: none; }
+    .symbols-ready .material-symbols-outlined {
+      display: inline-block;
+      margin-inline-end: .4rem;
+      vertical-align: -.12em;
+      color: var(--muted);
+      font: normal 1.25rem/1 "Material Symbols Outlined";
+      font-feature-settings: "liga";
+      white-space: nowrap;
+    }
+    @media (max-width: 46rem) {
+      .hero { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">技术方案 · 开发者审阅</p>
+      <h1>Sandpack Builder 技术方案</h1>
+      <p class="lead">完整 React 工程作为真源，Sandpack 承接文件查看与运行体验。</p>
+    </div>
+    <figure class="hero-graphic">
+      <svg viewBox="0 0 530 230" role="img" aria-labelledby="hero-title hero-desc">
+        <title id="hero-title">规范项目到运行体验</title>
+        <desc id="hero-desc">完整 React 快照通过确定性映射交给 Sandpack，持久源码不改变。</desc>
+        <defs>
+          <marker id="hero-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path class="arrow" d="M0 0 L8 4 L0 8 Z"></path>
+          </marker>
+        </defs>
+        <path class="track" d="M18 43H512 M18 187H512 M265 16V214" stroke-dasharray="4 5"></path>
+        <path class="route" d="M145 116H186" marker-end="url(#hero-arrow)"></path>
+        <path class="route" d="M342 116H382" marker-end="url(#hero-arrow)"></path>
+        <rect class="node" x="14" y="81" width="130" height="70" rx="10"></rect>
+        <rect class="node-primary" x="187" y="69" width="155" height="94" rx="12"></rect>
+        <rect class="node" x="384" y="81" width="132" height="70" rx="10"></rect>
+        <g text-anchor="middle">
+          <text class="node-kind" x="79" y="105">模型真实生成</text>
+          <text class="node-label" x="79" y="131">React 工程</text>
+          <text class="node-kind" x="265" y="105">版本持久化</text>
+          <text class="node-label" x="265" y="131">完整快照</text>
+          <text class="node-kind" x="450" y="105">浏览器体验</text>
+          <text class="node-label" x="450" y="131">Sandpack</text>
+        </g>
+      </svg>
+      <figcaption>源码可独立构建，运行状态与生成任务分离。</figcaption>
+    </figure>
+  </header>
+  <nav aria-label="页内目录"><a href="#revision">运行边界与重载</a>
+    <a href="#architecture">生成、存储与预览</a><a href="#data">快照与独立工程</a><a href="#flow">运行生命周期与失败恢复</a><a href="#boundary">源码传输与权限</a><a href="#code">模块与关键代码</a><a href="#files">文件与交付取舍</a>
+  </nav>
+  <main>
+    <section id="architecture"><h2>生成、存储与预览</h2><figure class="diagram" data-diagram><div class="diagram-output" tabindex="0" hidden></div><figcaption>只向预览工具提供当前项目文件；任务与有效版本由服务端管理。</figcaption><details><summary>查看图源</summary><pre data-mermaid>flowchart LR
+ accTitle: React 项目生成与沙箱预览
+ U[用户对话] --&gt; G[Pi Builder]
+ G --&gt; T[受控保存工具]
+ T --&gt; V[项目规范化与结构校验]
+ V --&gt; D[(SQLite versions.body_json)]
+ D --&gt; A[归属检查与公开 DTO]
+ A --&gt; F[文件树与只读源码]
+ A --&gt; M[确定性 Sandpack 适配]
+ M --&gt; C[联网告知与启动确认]
+ C --&gt; S[跨域 Sandpack 预览]
+ S --&gt; E[会话级运行状态与错误]
+ E --&gt; U
+ D --&gt; L[旧 HTML 预览分支]
+</pre></details></figure><p>复用 Pi、Fastify、Node SQLite 和现有轮询；仅新增 Sandpack 组件和项目适配。React 与旧 HTML 分格式读取，不自动迁移。</p></section><section id="data"><h2>快照与独立工程</h2><figure class="diagram" data-diagram><div class="diagram-output" tabindex="0" hidden></div><figcaption>沿用 versions.body_json，不新增数据库表；数据库行保有归属和版本标识。</figcaption><details><summary>查看图源</summary><pre data-mermaid>classDiagram
+ accTitle: 规范快照与兼容类型
+ class ReactSnapshot {
+  schemaVersion: 2
+  kind: react-vite
+  files: Record
+  manifest: Manifest
+  summary: string
+  report: Unverified
+ }
+ class LegacySnapshot {
+  schemaVersion: 2
+  kind: legacy-html
+  files: Record
+  bundle: string
+  report: unknown
+ }
+ class Manifest {
+  projectProfile: react-vite-js-v1
+  entry: src/main.jsx
+  dependencies: Record
+  scripts: dev_build_preview
+ }
+ ReactSnapshot --&gt; Manifest
+</pre></details></figure><p>唯一持久模型与格式兼容</p><p>不改 SQLite 列结构。新增 TypeScript discriminated union，对 `versions.body_json` 做应用层版本化。新快照字段：</p><p>归一化：旧无 schemaVersion 记录，只有匹配既有 files[&#x27;index.html&#x27;] / bundle 字符串且两者一致才识别 legacy；旧记录仅一个来源时使用该来源。存在两份冲突、未知 kind/version 时返回 VERSION_FORMAT_UNSUPPORTED，不猜测并覆盖。只读规范化，不批量写迁移。版本 id、归属和时间仍由表字段返回，不能由模型正文覆盖。</p><p>任务创建新增 state.projectKind、snapshotSchema、baseVersionId，继承旧项目格式；新项目固定 react-vite。修改中工具按绑定 kind 注册：React 只暴露 save_react_project；legacy 仍只暴露 save_application。工具不能改变格式，新建项目才切 React。绑定 current_version_id/revision 在创建时读取，执行期间不重新选择其他版本。</p><p>新增快照唯一提交函数 `Store.saveGeneratedSnapshot(taskId, snapshot)`，复用当前生成工具内事务：检查执行态/取消、baseRevision，插版本、更新指针和 revision、写成功消息/事件。现有 Store.commit 仅用于验证通过的旧设计路径，不能直接调用绕过本地未测试模式；将现有工具内保存逻辑移入上述函数后两种格式共用它。结构校验失败不写版本，浏览器编译失败不回滚已经保存的新源码，也不删除旧版本。</p><p>React 工程规范与 Sandpack 映射</p><p>服务端可信 scaffold 提供 package.json、index.html、src/main.jsx、vite.config.js；模型返回 src/App.jsx、src/styles.css 以及可选 src/components/*.jsx、src/lib/*.js。不允许模型覆盖 scaffold。结构校验成功后合并保存所有文件，文件树包含 scaffold，独立构建不依赖平台隐式内容。</p><p>建议初值：至多 32 个文件（含 scaffold），UTF-8 总计 512 KiB、单文件 128 KiB；路径只允许 POSIX 相对路径，无 ..、空段、反斜线、绝对路径、.env、node_modules、大小写碰撞或 NUL。仅 js/jsx/css，加上可信 scaffold 的 html/json。相对 import 必须解析到集合内文件；拒绝 remote import、动态 import、require、Worker 和 package 外部入口。使用解析器检查浏览器源码依赖图，可信构建配置单独按 profile 校验，不进入该运行图；解析器不是最终运行权限边界。</p><p>profile 只支持 react/react-dom 包导入，JSX 使用 React 显式导入避免不同转译器自动 runtime 差异。版本在 T01 用已核验可用的 React/react-dom 同版本与 Vite 组合起验；具体 release 的可用性、安全性和锁定 SDK peerDeps 需在 T01 确认，不猜测未经验证版本。通过后将实测组合固化到 project-profile.ts，模型不能选版本。</p><p>Sandpack 不直接运行 Vite dev server。`toSandpackFiles` 将相对路径加前导 /；从可信 index.html 确定性移除 Vite 的 `&lt;script type=&quot;module&quot; src=&quot;/src/main.jsx&quot;&gt;`，保留 root 容器，Sandpack customSetup.entry 指向 /src/main.jsx；使用 customSetup.environment=react 和运行依赖 react/react-dom，不加载 Vite scripts/devDependencies，预览文件中剔除 vite.config.js，只保留浏览器运行文件和确定性适配的 HTML/package。浏览器代码、组件及 CSS 内容一字不改，生成预览清单不反写快照。</p><p>不用默认 react 模板补入 App.js/index.js 等用户未保存文件；Provider 的实际版本支持完全 customSetup 的配置方式必须在 T01 对照锁定源码核实。适配输出文件集合与额外虚拟文件必须可枚举；启动时断言不存在隐藏业务入口。保留可信 package/scaffold 在文件树查看；预览 package 视为运行适配信息而不是用户工程 package 被编辑。</p><p>独立构建验证从完整规范 files 写入临时目录，由工程开发验证命令安装受控依赖并运行 build/preview；不是平台服务端执行模型脚本。生产构建产物 dist 可供后续 Vercel 使用。本期不增加发布入口或 ZIP 导出界面。</p></section><section id="flow"><h2>运行生命周期与失败恢复</h2><figure class="diagram" data-diagram><div class="diagram-output" tabindex="0" hidden></div><figcaption>代码保存与运行可用分开；浏览器错误不伪造自动测试结果。</figcaption><details><summary>查看图源</summary><pre data-mermaid>sequenceDiagram
+ accTitle: 完整快照保存后再启动运行
+ participant U as 用户
+ participant G as Builder
+ participant D as SQLite
+ participant W as 工作台
+ participant S as Sandpack
+ U-&gt;&gt;G: 创建或修改需求
+ G-&gt;&gt;D: 结构校验后原子保存快照
+ D--&gt;&gt;W: 当前版本标识
+ W-&gt;&gt;D: 归属检查并取完整文件
+ W--&gt;&gt;U: 展示文件与联网告知
+ U-&gt;&gt;W: 同意并启动预览
+ W-&gt;&gt;S: 映射入口与运行依赖
+ alt 运行就绪
+ S--&gt;&gt;W: 当前实例就绪事件
+ else 网络编译或运行错误
+ S--&gt;&gt;W: 错误摘要
+ W--&gt;&gt;U: 源码可查看并支持重载或对话修复
+ end
+</pre></details></figure><p>前端组件与事件生命周期</p><p>新增 BuilderWorkspace、ReactWorkspace、LegacyWorkspace、FileBrowser、PreviewStatus。从 main.tsx 只抽出工作台区域，不重写首页/设置。ReactWorkspace 持有一个常驻 SandpackProvider：预览标签隐藏时仍挂载但视觉隐藏；源码采用 SandpackCodeViewer 与自有文件树，文件选择只更新 activeFile。preview 和 code CSS 切换不创建第二 Provider。</p><p>进入代码可直接查看服务端规范 files，不需先启动 Sandpack，也不以网络成功为前提；未同意联网时用本地只读代码展示，避免导入组件隐式发起 bundler 请求。点击同意后创建 Provider，再用同一 Provider 的只读查看组件。明确设置 showRefreshButton=false、showRestartButton=false，所有会清空预览临时状态的工作台重载操作统一先展示 CP-11；确认后才增加 reloadNonce，取消则不执行。禁止编辑、Open in CodeSandbox、新窗口和默认分享按钮；不把“打开外部站点”作为正常恢复动作。</p><p>运行状态属于 `{projectId,versionId,attemptId}`，状态为 idle/starting/ready/error。未有真实 SDK 细分事件时统一显示“正在准备预览”，不推测下载百分比。标准化 Sandpack 回调为 load/compileError/runtimeError，SDK 事件名、clientId、listener cleanup 在 T01 核实；来源校验交给 SDK client，再做本实例绑定，不自行接收所有 window.message。</p><p>切换 project/version 或重载时销毁旧 client 监听并产生新 attemptId；所有异步回调比对绑定，旧事件丢弃。同一版本 ready 后 runtimeError 可转 error；网络慢设置 30 秒无就绪 watchdog 为“无法加载预览”，不改任务状态。重载展示 CP-11，确认后仅增加 nonce，不调用模型。错误不无限积累，最新 20 条、每条 2000 字，去控制字符，不渲染 HTML/堆栈链接为可执行内容。</p><p>修复入口将“当前 versionId + 错误摘要”填入输入框，用户修改并发送后才创建新任务。服务端重新验证 versionId 是否当前版本；过期返回 409 PREVIEW_VERSION_CHANGED，请用户刷新，避免依据旧错误修改新代码。普通不带来源版本的修改维持现状。</p><p>生成时保留上个保存快照；只有成功保存新版本后更换 provider key。实时文件片段不输入 Sandpack，代码区可另设“生成中的片段”，明确不等于已保存文件；progress.ts 按 save_react_project 返回已接收的文件名/字符数及活动片段，不重复日志、不传模型推理。</p></section><section id="boundary"><h2>源码传输与权限</h2><p>API、权限与外部服务边界</p><p>所有接口复用 cookie、Origin/JSON 写入校验及 Store.own；URL 里的 versionId 必须验证属于同一 project，不能仅查 version()。前端每快照只取一次 files，轮询详情不得重复传 512 KiB 全部文件；缓存按 project/version，路由变化清空展示绑定但可复用正确缓存。</p><p>采用官方 hosted HTTPS bundler，域名形式及 registry/CDN 子资源以锁版实际网络记录为准：官方文档默认为版本化 sandpack.codesandbox.io；未经探针确认不写死具体运行子域。实施 T01 必须列出 bundler、包资源和源码处理的域名，形成运行说明。首次每浏览器会话需用户点击“同意并启动预览”，此前不挂载 Provider、不传源码给第三方；拒绝后仍可看文件、使用模型生成。告知服务来源变化时重新确认。浏览器只保存不含源码的 consent 标记。</p><p>Sandpack iframe 的源站与平台分离，平台不传 cookie/密钥/auth header，不启用代理转发平台 API。postMessage 只发送当前 files 和依赖元信息；不得发送任务 state、业务消息或模型配置。宿主不注入生成 HTML，不执行生成脚本。阻止平台 API 的跨域写入仍由已有 Origin 检查承担。</p><p>**关键限制**：hosted bundler 控制响应 CSP，平台无法凭增加父页面 meta CSP 精确限制子 frame 内 fetch。依赖白名单与 AST 校验也不能证明任意脚本不可外联。当前 PRD 要求明确运行权限，T01 必须验证 sandbox flags、父 DOM/cookie、顶级导航/弹窗和应用外联行为；不得为跑通盲目扩大 iframe 权限或宣称继续禁止所有网络。若 hosted 路径无法达到已定安全约束，暂停预览接入，交负责人选择最小自托管 CSP 方案或明确调整产品外联策略。该风险不阻塞编写方案，但阻塞未经验证上线；不自动扩大为自托管平台建设。</p><p>不额外授予生成应用相机、麦克风、定位、剪贴板等权限；SDK 默认 iframe flags 不符合时在可支持 API 上收敛并实测，无法收敛交评审。当前本地个人服务范围保持，不直接开放公网上线。</p></section><section id="code"><h2>模块与关键代码</h2><figure class="diagram" data-diagram><div class="diagram-output" tabindex="0" hidden></div><figcaption>共享 profile 是 scaffold、依赖和适配规则的唯一维护点。</figcaption><details><summary>查看图源</summary><pre data-mermaid>flowchart LR
+ accTitle: 实现模块与契约边界
+ G[generate.ts] --&gt; V[project-validation.ts]
+ V --&gt; P[project-profile.ts]
+ V --&gt; S[store.ts]
+ S --&gt; D[project DTO]
+ D --&gt; W[BuilderWorkspace]
+ W --&gt; R[ReactWorkspace]
+ W --&gt; L[LegacyWorkspace]
+ R --&gt; A[sandpack-adapter.ts]
+ R --&gt; F[FileBrowser]
+ R --&gt; E[PreviewStatus]
+</pre></details></figure><h3>shared/project-snapshot.ts：类型与兼容读取</h3><p>拟议代码，未实施或编译。</p><pre tabindex="0"><code class="language-typescript">type Files = Record&lt;string, string&gt;;
+type Manifest = { projectProfile: &#x27;react-vite-js-v1&#x27;;
+  entry: &#x27;src/main.jsx&#x27;; dependencies: Record&lt;string,string&gt;;
+  scripts: {dev:string; build:string; preview:string} };
+type ReactSnapshot = {schemaVersion:2; kind:&#x27;react-vite&#x27;; files:Files;
+  manifest:Manifest; summary:string;
+  report:{verification:&#x27;not-automatically-tested&#x27;}};
+type LegacySnapshot = {schemaVersion:2; kind:&#x27;legacy-html&#x27;; files:Files;
+  bundle:string; report:unknown};
+type Snapshot = ReactSnapshot | LegacySnapshot;
+function decodeSnapshot(raw: unknown): Snapshot {
+  const x = parsePlainObject(raw);
+  if (x.schemaVersion === 2) {
+    if (x.kind === &#x27;react-vite&#x27;) return validateCanonicalReact(x);
+    if (x.kind === &#x27;legacy-html&#x27;) return validateLegacy(x);
+    throw formatError();
+  }
+  if (x.schemaVersion !== undefined || x.kind !== undefined) throw formatError();
+  const html = typeof x.files?.[&#x27;index.html&#x27;] === &#x27;string&#x27; ? x.files[&#x27;index.html&#x27;] : null;
+  const bundle = typeof x.bundle === &#x27;string&#x27; ? x.bundle : null;
+  if ((!html &amp;&amp; !bundle) || (html !== null &amp;&amp; bundle !== null &amp;&amp; html !== bundle))
+    throw formatError();
+  return {schemaVersion:2, kind:&#x27;legacy-html&#x27;,
+    files:{&#x27;index.html&#x27;: html ?? bundle!}, bundle:html ?? bundle!, report:x.report};
+}
+</code></pre><h3>server/project-validation.ts：模型输入到规范工程</h3><p>拟议代码，未实施或编译。</p><pre tabindex="0"><code class="language-typescript">function canonicalizeReact(candidate: Files): ReactSnapshot {
+  const keys = Object.keys(candidate);
+  if (!keys.includes(&#x27;src/App.jsx&#x27;) || !keys.includes(&#x27;src/styles.css&#x27;))
+    throw candidateError(&#x27;MISSING_REQUIRED_FILES&#x27;);
+  const seen = new Set&lt;string&gt;();
+  for (const path of keys) {
+    if (!/^src\/(components\/[A-Za-z0-9_-]+\.jsx|lib\/[A-Za-z0-9_-]+\.js|App\.jsx|styles\.css)$/.test(path))
+      throw candidateError(&#x27;UNSUPPORTED_PATH&#x27;);
+    if (seen.has(path.toLowerCase())) throw candidateError(&#x27;PATH_COLLISION&#x27;);
+    seen.add(path.toLowerCase());
+    if (typeof candidate[path] !== &#x27;string&#x27; || candidate[path].includes(&#x27;\0&#x27;) ||
+        byteLength(candidate[path]) &gt; 128*1024) throw candidateError(&#x27;INVALID_FILE&#x27;);
+  }
+  const files = {...PROFILE.scaffold, ...candidate};
+  if (Object.keys(files).length &gt; 32 || byteLength(JSON.stringify(files)) &gt; 512*1024)
+    throw candidateError(&#x27;PROJECT_TOO_LARGE&#x27;);
+  assertTrustedScaffold(files, PROFILE.scaffold);
+  validateRuntimeModuleGraph(files, {
+    entry:&#x27;src/main.jsx&#x27;, candidates:Object.keys(candidate),
+    runtimePaths:new Set([&#x27;src/main.jsx&#x27;, ...Object.keys(candidate)]),
+    allowedImports:new Set([&#x27;react&#x27;,&#x27;react-dom/client&#x27;])
+  });
+  return {schemaVersion:2,kind:&#x27;react-vite&#x27;,files,manifest:PROFILE.manifest,
+    summary:&#x27;&#x27;,report:{verification:&#x27;not-automatically-tested&#x27;}};
+}
+</code></pre><p>拟议代码，未实施或编译。</p><pre tabindex="0"><code class="language-typescript">function assertTrustedScaffold(files:Files, scaffold:Files) {
+  for (const [path,expected] of Object.entries(scaffold)) {
+    if (files[path] !== expected) throw candidateError(&#x27;SCAFFOLD_CHANGED&#x27;);
+  }
+}
+function assertResolvedRuntimeImport(from:string,specifier:string,files:Files,runtimePaths:Set&lt;string&gt;) {
+  if (!specifier.startsWith(&#x27;.&#x27;)) {
+    if (![&#x27;react&#x27;,&#x27;react-dom/client&#x27;].includes(specifier))
+      throw candidateError(&#x27;UNSUPPORTED_RUNTIME_IMPORT&#x27;);
+    return;
+  }
+  const target = resolvePosixModule(from,specifier,files); // .js/.jsx/.css，拒绝越界
+  if (!target || !runtimePaths.has(target)) throw candidateError(&#x27;BUILD_FILE_IMPORT&#x27;);
+}
+</code></pre><h3>server/store.ts：统一保存不变量</h3><p>拟议代码，未实施或编译。</p><pre tabindex="0"><code class="language-typescript">function saveGeneratedSnapshot(taskId:string, snapshot:Snapshot) {
+  return store.transaction(() =&gt; {
+    const task = store.executing(taskId);
+    const state = parseTaskState(task.state_json);
+    if (state.projectKind !== snapshot.kind) throw conflict(&#x27;FORMAT_CHANGED&#x27;);
+    const project = loadProject(task.project_id);
+    if (project.revision !== state.baseRevision) throw conflict(&#x27;STALE_BASE&#x27;);
+    const id = uuid();
+    insertVersion({id,projectId:project.id,body:snapshot});
+    updateCurrentVersion(project.id,id,project.revision+1);
+    store.update(taskId,&#x27;Succeeded&#x27;,null,{...state,finishedAt:Date.now()});
+    store.event(taskId,&#x27;task.succeeded&#x27;,{versionId:id,kind:snapshot.kind,
+      verification:&#x27;not-automatically-tested&#x27;});
+    store.message(project.id,&#x27;assistant&#x27;,&#x27;代码已保存，正在准备预览。未自动测试。&#x27;);
+    return id;
+  });
+}
+</code></pre><h3>src/sandpack-adapter.ts：单向映射</h3><p>拟议代码，未实施或编译。</p><pre tabindex="0"><code class="language-typescript">function toSandpackFiles(snapshot:ReactSnapshot) {
+  const files = Object.fromEntries(Object.entries(snapshot.files)
+    .filter(([path]) =&gt; path.startsWith(&#x27;src/&#x27;))
+    .map(([path,code]) =&gt; [&#x27;/&#x27;+path,{code,readOnly:true}]));
+  // 仅替换可信 scaffold；不是在任意模型 HTML 上正则移除脚本。
+  files[&#x27;/index.html&#x27;] = {code:PROFILE.previewHtml,readOnly:true};
+  files[&#x27;/package.json&#x27;] = {code:JSON.stringify({
+    name:&#x27;generated-app&#x27;,private:true,dependencies:snapshot.manifest.dependencies
+  }),readOnly:true};
+  return {files,setup:{environment:&#x27;react&#x27;,entry:&#x27;/src/main.jsx&#x27;,
+    dependencies:snapshot.manifest.dependencies}};
+}
+</code></pre><p>拟议代码，未实施或编译。</p><pre tabindex="0"><code class="language-typescript">function ReactWorkspace({projectId,versionId,snapshot,consented,tab}) {
+  const [nonce,setNonce] = useState(0);
+  const adapted = useMemo(()=&gt;toSandpackFiles(snapshot),[versionId]);
+  if (!consented) return &lt;LocalReadOnlyFiles files={snapshot.files} /&gt;;
+  return &lt;SandpackProvider key={`${projectId}:${versionId}:${nonce}`}
+    files={adapted.files} customSetup={adapted.setup}&gt;
+    &lt;div hidden={tab !== &#x27;preview&#x27;}&gt;
+      &lt;BoundPreview projectId={projectId} versionId={versionId}
+        nonce={nonce} showOpenInCodeSandbox={false} showOpenNewtab={false}
+        showRefreshButton={false} showRestartButton={false}/&gt;
+    &lt;/div&gt;
+    &lt;div hidden={tab !== &#x27;code&#x27;}&gt;
+      &lt;FileBrowser files={snapshot.files}/&gt;
+      &lt;ReadOnlyCodePane canonicalFiles={snapshot.files}/&gt;
+    &lt;/div&gt;
+  &lt;/SandpackProvider&gt;;
+}
+</code></pre><h3>运行事件状态与旧请求保护</h3><p>拟议代码，未实施或编译。</p><pre tabindex="0"><code class="language-typescript">type PreviewBinding={projectId:string;versionId:string;attemptId:string};
+type PreviewState={binding:PreviewBinding;status:&#x27;idle&#x27;|&#x27;starting&#x27;|&#x27;ready&#x27;|&#x27;error&#x27;;
+  error?:{message:string;file?:string;line?:number}};
+function reducePreview(current:PreviewState,event) {
+  if (!sameBinding(current.binding,event.binding)) return current;
+  if (event.type===&#x27;start&#x27;) return {...current,status:&#x27;starting&#x27;,error:undefined};
+  if (event.type===&#x27;ready&#x27; &amp;&amp; current.status===&#x27;starting&#x27;)
+    return {...current,status:&#x27;ready&#x27;,error:undefined};
+  if ([&#x27;compileError&#x27;,&#x27;runtimeError&#x27;,&#x27;timeout&#x27;].includes(event.type))
+    return {...current,status:&#x27;error&#x27;,error:sanitizeError(event.error)};
+  return current;
+}
+</code></pre><h3>审查与未验证项</h3><h3>统一预览重载（DR-02）</h3><p>拟议代码，未实施或编译。</p><pre tabindex="0"><code class="language-typescript">async function requestPreviewReload() {
+  const confirmed = await confirmAction(
+    &#x27;重新加载会清空预览中的临时数据，已保存的项目代码不受影响。&#x27;);
+  if (!confirmed) return;
+  setNonce(n =&gt; n + 1); // 仅重建当前预览，不提交生成任务或变更版本
+}
+</code></pre></section><section id="files"><h2>文件与交付取舍</h2><pre tabindex="0"><code class="language-diff">+ shared/project-snapshot.ts / project-profile.ts
++ server/project-validation.ts
+! server/generate.ts / store.ts / progress.ts / index.ts
++ src/components/BuilderWorkspace.tsx / ReactWorkspace.tsx / LegacyWorkspace.tsx
++ src/components/FileBrowser.tsx / PreviewStatus.tsx
++ src/sandpack-adapter.ts / api.ts
+! src/main.tsx / style.css
+! server/skills/implementation/SKILL.md / verification/SKILL.md
++ scripts/probe-sandpack.tsx / verify-generated-project.ts
++ tests/snapshot.test.ts / project-save.test.ts / project-api.test.ts
++ tests/e2e/sandpack.spec.ts
+! package.json / package-lock.json / README.md</code></pre><p>先验证 Sandpack 与独立工程入口一致，再实现双格式快照、生成和界面。保留旧 HTML，不加发布、终端或直接编辑功能。</p><p>新增复杂度集中在一个快照类型和纯预览映射；不引入服务端构建系统。hosted bundler 的权限无法满足产品约束时，先收敛运行方案再接入。</p></section>
+  <section id="revision"><h2>运行图与统一重载</h2><h3>可信构建文件与浏览器源码分开校验</h3><p>PROFILE.scaffold 是可信完整工程基线。package.json、index.html、src/main.jsx、vite.config.js 按固定内容逐字或哈希校验，不能由模型覆盖；manifest 同步与 profile 比对。vite 仅属于可信 package 的 devDependencies 和可信 vite.config.js，不进入 allowedRuntimeImports。</p><p>浏览器运行校验从 src/main.jsx 出发，并逐个检查所有候选 js/jsx/css 文件（包括暂未被入口引用的文件），只允许相对引用 src/ 内运行文件。即使路径解析后存在，引用 vite.config.js、package.json、index.html 或其他构建文件也必须拒绝；bare specifier 仅 react、react-dom/client。Vite 配置可正常使用 import { defineConfig } from &#x27;vite&#x27;，因为其内容是可信 profile，不参与模型运行图。不要通过把 vite 加入全局导入白名单解决。</p><p>Sandpack 映射不发送构建配置及构建 devDependencies；规范工程文件树和独立构建仍包含这些文件。读已有 React 快照同样检查 scaffold 内容/manifest，不能因记录来自数据库就绕过约束。</p><p>验证要求：可信 defineConfig 工程可保存并独立构建；候选 import &#x27;vite&#x27;、相对 import &#x27;../vite.config.js&#x27; 和 model 覆盖 scaffold 均被拒绝；预览映射不包含 vite.config.js 或 Vite 依赖。T02 增加这些单元 fixture，T01/T06 实测构建与运行。</p><h3>统一重载入口</h3><p>BoundPreview 显式禁用 Sandpack 的 refresh/restart、Open in CodeSandbox 与新窗口入口；不得依赖 SDK 默认值。工作台“重新加载预览”先说明 CP-11 的临时数据清空后果，确认后只递增 nonce；不调用模型、不更新版本。错误浮层、SDK 错误恢复控件若存在独立 reload 路径，也须隐藏或接入同一确认函数；错误摘要保留在工作台，由统一按钮恢复。应用自身业务操作不受此规则影响。</p><p>T04/T06 检查默认成功态及错误态均无未受控刷新/重启；取消确认时输入、页面状态和 provider key 不变；确认后重建预览而任务/版本保持原值。锁版探针仍须核实组件可配置性；不支持则用受控 client 包装，不静默跳过确认。</p><p>本次为设计修订，尚未实现或独立复评；Phase 不变。
+</p></section></main>
+  <script type="module">
+    window.hljs?.highlightAll();
+    document.fonts.load('20px "Material Symbols Outlined"').then(fonts => {
+      if (fonts.length) document.documentElement.classList.add('symbols-ready');
+    }).catch(() => {});
+
+    const diagrams = [...document.querySelectorAll('[data-diagram]')];
+    if (diagrams.length) {
+      try {
+        const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11.16.0/dist/mermaid.esm.min.mjs');
+        const colorScheme = matchMedia('(prefers-color-scheme: dark)');
+        let pending = Promise.resolve();
+        let renderedTheme;
+
+        async function renderDiagrams() {
+          const theme = colorScheme.matches ? 'dark' : 'neutral';
+          if (theme === renderedTheme) return;
+          mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'strict',
+            suppressErrorRendering: true,
+            htmlLabels: false,
+            theme,
+            fontFamily: getComputedStyle(document.body).fontFamily
+          });
+          for (const [index, figure] of diagrams.entries()) {
+            const output = figure.querySelector('.diagram-output');
+            const source = figure.querySelector('[data-mermaid]');
+            try {
+              const { svg } = await mermaid.render(`review-${theme}-${index + 1}`, source.textContent.trim());
+              output.innerHTML = svg;
+              const drawing = output.querySelector('svg');
+              drawing.style.setProperty('--diagram-width', `${drawing.viewBox.baseVal.width}px`);
+              output.hidden = false;
+              source.closest('details').hidden = true;
+            } catch (error) {
+              output.hidden = true;
+              source.closest('details').hidden = false;
+              console.warn('图表未能绘制', error);
+            }
+          }
+          renderedTheme = theme;
+        }
+
+        function scheduleRender() {
+          pending = pending.then(renderDiagrams);
+        }
+
+        colorScheme.addEventListener('change', scheduleRender);
+        scheduleRender();
+      } catch (error) {
+        console.warn('图表组件未能加载', error);
+      }
+    }
+  </script>
+</body>
+</html>

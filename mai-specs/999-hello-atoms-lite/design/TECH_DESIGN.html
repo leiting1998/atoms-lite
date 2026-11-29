@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="zh-CN" data-generated-by="my-render-design-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>AtomsLite 技术方案</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=account_tree,code,database,folder,route&amp;display=block">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <script defer src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/highlight.min.js"></script>
+  <!-- 下方样式和首屏 SVG 是示例，可按方案主题调整配色、字体与构图。 -->
+  <style>
+    :root {
+      color-scheme: light dark;
+      --project-accent: #5b5cf6;
+      --system-accent: #5b5cf6;
+      --accent: var(--project-accent, var(--system-accent));
+      --page: #f7f8fa;
+      --panel: #fff;
+      --soft: #eff1f5;
+      --ink: #172132;
+      --muted: #515d6d;
+      --line: #d9dee7;
+      font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--page);
+      color: var(--ink);
+    }
+    @supports (color: AccentColor) {
+      :root { --system-accent: AccentColor; }
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #12161e;
+        --panel: #1a202b;
+        --soft: #222a38;
+        --ink: #edf0f5;
+        --muted: #b1bdd0;
+        --line: #384353;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      max-width: 76rem;
+      margin: 0 auto;
+      padding: 0 clamp(1rem, 4vw, 3.5rem);
+      line-height: 1.7;
+      accent-color: var(--accent);
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: .25em; }
+    p, ul { margin: .6rem 0 0; }
+    h1, h2, h3 { margin: 0; line-height: 1.25; }
+    h1 { font-size: clamp(2.35rem, 4.4vw, 3.75rem); letter-spacing: -.045em; text-wrap: balance; }
+    h2 { font-size: clamp(1.45rem, 3vw, 2rem); }
+    h3 { font-size: 1.12rem; }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      gap: clamp(1.25rem, 4vw, 3rem);
+      align-items: center;
+      padding-block: clamp(2.5rem, 8vw, 6rem) clamp(1.75rem, 5vw, 3.5rem);
+      border-top: 4px solid var(--accent);
+    }
+    .eyebrow { margin: 0 0 .8rem; color: var(--muted); font-size: .85rem; font-weight: 650; }
+    .lead { max-width: 32em; margin-top: 1rem; color: var(--muted); font-size: 1.1rem; }
+    .hero-graphic, .diagram, .table-scroll {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--panel);
+    }
+    .hero-graphic { margin: 0; padding: clamp(.6rem, 1.6vw, 1.15rem); }
+    .hero-graphic svg { display: block; width: 100%; height: auto; color: var(--ink); }
+    .hero-graphic .track { fill: none; stroke: var(--line); }
+    .hero-graphic .route { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+    .hero-graphic .arrow { fill: var(--accent); }
+    .hero-graphic .node { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+    .hero-graphic .node-primary { fill: var(--soft); stroke: var(--accent); stroke-width: 2; }
+    .hero-graphic .node-kind { fill: var(--muted); font-size: 15px; }
+    .hero-graphic .node-label { fill: currentColor; font-size: 21px; font-weight: 650; }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem 1.25rem;
+      padding-block: .8rem;
+      border-block: 1px solid var(--line);
+      font-size: .92rem;
+    }
+    main { padding-bottom: 4rem; }
+    section { padding-block: clamp(1.55rem, 4vw, 2.75rem); border-bottom: 1px solid var(--line); }
+    section > p, section > ul { max-width: 58em; }
+    section > h3 { margin-top: 1.4rem; }
+    figure { margin: 1rem 0 0; }
+    .diagram, .table-scroll { padding: clamp(.75rem, 2vw, 1.25rem); }
+    .diagram-output, .table-scroll, pre { overflow-x: auto; }
+    .diagram-output > svg {
+      display: block;
+      width: clamp(calc(var(--diagram-width) * .85), 100%, var(--diagram-width));
+      max-width: none !important;
+      height: auto;
+      margin-inline: auto;
+    }
+    figcaption, summary { color: var(--muted); font-size: .9rem; }
+    .diagram-output:not([hidden]) + figcaption { margin-top: .8rem; }
+    summary { cursor: pointer; margin-top: .45rem; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: .5rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    pre, code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+    pre {
+      margin: .7rem 0 0;
+      padding: .9rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      background: var(--soft);
+      font-size: .88rem;
+      line-height: 1.6;
+      tab-size: 2;
+    }
+    pre > code.hljs { padding: 0; background: transparent; }
+    :not(pre) > code { overflow-wrap: anywhere; }
+    .material-symbols-outlined { display: none; }
+    .symbols-ready .material-symbols-outlined {
+      display: inline-block;
+      margin-inline-end: .4rem;
+      vertical-align: -.12em;
+      color: var(--muted);
+      font: normal 1.25rem/1 "Material Symbols Outlined";
+      font-feature-settings: "liga";
+      white-space: nowrap;
+    }
+    @media (max-width: 46rem) {
+      .hero { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">技术方案 · 开发者审阅</p>
+      <h1>AtomsLite 技术方案</h1>
+      <p class="lead">从一句需求到有效应用：Pi Harness 执行，产品门禁保障等待恢复与有效成果。</p>
+    </div>
+    <figure class="hero-graphic">
+      <svg viewBox="0 0 530 230" role="img" aria-labelledby="hero-title hero-desc">
+        <title id="hero-title">构建与提交主路径</title>
+        <desc id="hero-desc">对话经过内部 Builder 编排与隔离验证后生成有效版本。</desc>
+        <defs>
+          <marker id="hero-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path class="arrow" d="M0 0 L8 4 L0 8 Z"></path>
+          </marker>
+        </defs>
+        <path class="track" d="M18 43H512 M18 187H512 M265 16V214" stroke-dasharray="4 5"></path>
+        <path class="route" d="M145 116H186" marker-end="url(#hero-arrow)"></path>
+        <path class="route" d="M342 116H382" marker-end="url(#hero-arrow)"></path>
+        <rect class="node" x="14" y="81" width="130" height="70" rx="10"></rect>
+        <rect class="node-primary" x="187" y="69" width="155" height="94" rx="12"></rect>
+        <rect class="node" x="384" y="81" width="132" height="70" rx="10"></rect>
+        <g text-anchor="middle">
+          <text class="node-kind" x="79" y="105">用户入口</text>
+          <text class="node-label" x="79" y="131">对话需求</text>
+          <text class="node-kind" x="265" y="105">内部执行</text>
+          <text class="node-label" x="265" y="131">Builder</text>
+          <text class="node-kind" x="450" y="105">验证并保存</text>
+          <text class="node-label" x="450" y="131">有效应用</text>
+        </g>
+      </svg>
+      <figcaption>页面呈现计划，服务端控制执行和提交。</figcaption>
+    </figure>
+  </header>
+  <nav aria-label="页内目录"><a href="#contracts">Pi 与执行门禁</a>
+    <a href="#architecture">架构</a><a href="#data">数据</a><a href="#sequence">流程</a><a href="#modules">模块与代码</a><a href="#isolation">隔离</a><a href="#files">文件</a><a href="#closing">取舍</a>
+  </nav>
+  <main>
+    <section id="architecture"><h2>统一工作台与内部执行边界</h2><figure class="diagram" data-diagram><div class="diagram-output" tabindex="0" hidden></div><figcaption>单 Builder 通过 Pi 按需使用 Skills 和受控工具。</figcaption><details><summary>查看图源</summary><pre data-mermaid>flowchart LR
+ accTitle: 构建平台与执行边界
+ U[浏览器三页] --&gt; API[Fastify API]
+ API --&gt; DB[(SQLite)]
+ API --&gt; SSE[持久事件 SSE]
+ DB --&gt; W[单任务执行器]
+ W --&gt; B[Builder 协调流程]
+ B --&gt; PI[Pi SDK 会话与 Agent 循环]
+ PI --&gt; S[受控内置 Skills]
+ PI --&gt; M[模型供应商]
+ PI --&gt; G[产品工具与事务门禁]
+ B --&gt; V[受限运行校验容器]
+ V --&gt; R[结构化测试报告]
+ B --&gt; DB
+ API --&gt; P[独立预览站点]
+ P --&gt; F[沙箱 iframe]
+</pre></details></figure><p>React + Vite、Fastify、SQLite、单任务循环。模型仅返回结构化数据，平台不执行模型生成的安装命令。当前应用支持自包含 HTML/CSS/JS。</p></section>
+<section id="data"><h2>持久化与归属</h2><figure class="diagram" data-diagram><div class="diagram-output" tabindex="0" hidden></div><figcaption>版本不可变；任务成功、版本插入及当前指针更新在同一事务提交。</figcaption><details><summary>查看图源</summary><pre data-mermaid>erDiagram
+ accTitle: 项目数据与不可变有效版本
+ visitors ||--o{ projects : owns
+ projects ||--o{ messages : contains
+ projects ||--o{ tasks : schedules
+ projects ||--o{ versions : retains
+ tasks ||--o{ events : emits
+ tasks ||--o{ messages : links
+ tasks ||--o{ versions : produces
+
+ visitors {
+  string id PK &quot;访客标识&quot;
+  string token_hash UK &quot;令牌摘要&quot;
+  int created_at  &quot;创建时间&quot;
+ }
+
+ projects {
+  string id PK &quot;项目标识&quot;
+  string visitor_id FK &quot;所属访客&quot;
+  string name  &quot;名称&quot;
+  string current_version_id FK &quot;当前版本&quot;
+  int revision  &quot;修订号&quot;
+  int created_at  &quot;创建时间&quot;
+  int updated_at  &quot;更新时间&quot;
+ }
+
+ messages {
+  string id PK &quot;消息标识&quot;
+  string project_id FK &quot;所属项目&quot;
+  string task_id FK &quot;所属任务&quot;
+  string role  &quot;消息角色&quot;
+  string content  &quot;正文&quot;
+  int created_at  &quot;创建时间&quot;
+ }
+
+ events {
+  string task_id PK, FK &quot;任务标识&quot;
+  int seq PK &quot;任务内序号&quot;
+  string agent  &quot;内部能力&quot;
+  string type  &quot;事件类型&quot;
+  string payload_json  &quot;载荷&quot;
+  int created_at  &quot;创建时间&quot;
+ }
+
+ versions {
+  string id PK &quot;版本标识&quot;
+  string project_id FK &quot;所属项目&quot;
+  string task_id FK &quot;生成任务&quot;
+  string restored_from FK &quot;恢复源&quot;
+  string files_json  &quot;源码&quot;
+  string bundle_html  &quot;运行文件&quot;
+  string content_hash  &quot;内容摘要&quot;
+  string report_json  &quot;验证报告&quot;
+  string summary  &quot;变更摘要&quot;
+  int created_at  &quot;创建时间&quot;
+  string restore_key  &quot;恢复幂等键&quot;
+  string restore_request_hash  &quot;恢复请求摘要&quot;
+ }
+
+ tasks {
+  string id PK &quot;任务标识&quot;
+  string project_id FK &quot;所属项目&quot;
+  string request_message_id FK &quot;原始消息&quot;
+  string base_version_id FK &quot;基础版本&quot;
+  int base_revision  &quot;基础修订&quot;
+  string retry_of FK &quot;重试来源&quot;
+  string idempotency_key  &quot;幂等键&quot;
+  string request_hash  &quot;请求摘要&quot;
+  string status  &quot;任务状态&quot;
+  string phase  &quot;内部阶段&quot;
+  string plan_json  &quot;执行计划&quot;
+  string candidate_json  &quot;候选源码&quot;
+  int repair_count  &quot;修复次数&quot;
+  string clarification_json  &quot;澄清记录&quot;
+  string error_json  &quot;错误记录&quot;
+  string usage_json  &quot;模型用量&quot;
+  int started_at  &quot;开始时间&quot;
+  int finished_at  &quot;结束时间&quot;
+  int created_at  &quot;创建时间&quot;
+  string clarification_key  &quot;澄清幂等键&quot;
+  string clarification_hash  &quot;澄清摘要&quot;
+ }
+</pre></details></figure><p>可空：当前版本、任务阶段/错误/候选、运行起止时间、恢复来源与幂等字段。revision 和修复次数默认 0，plan 默认空列表。活跃任务部分唯一索引保证同项目仅一个执行；版本和消息必须经项目归属检查。</p><p>消息 role/content、事件 type/payload、版本源码和报告均为必填。澄清回答按轮保存幂等历史，恢复版本按项目与 restore_key 唯一。</p></section>
+<section id="sequence"><h2>验证后再提交</h2><figure class="diagram" data-diagram><div class="diagram-output" tabindex="0" hidden></div><figcaption>取消先提交则晚到结果丢弃；验证或保存失败时旧应用继续可用。</figcaption><details><summary>查看图源</summary><pre data-mermaid>sequenceDiagram
+ accTitle: 生成、验证和原子提交
+ participant U as 浏览器
+ participant A as API
+ participant D as SQLite
+ participant B as Builder
+ participant R as 隔离校验
+ U-&gt;&gt;A: 提交需求与幂等键
+ A-&gt;&gt;D: 事务保存消息和任务
+ A--&gt;&gt;U: projectId 与 taskId
+ B-&gt;&gt;D: 领取任务并读取有效版本
+ B-&gt;&gt;B: 分析与开发真实模型调用
+ B-&gt;&gt;R: 自包含候选 HTML 和声明式检查
+ R--&gt;&gt;B: 验证报告
+ alt 验证成功且未取消
+ B-&gt;&gt;D: 事务提交版本、当前指针和成功事件
+ A--&gt;&gt;U: SSE 重放已提交事件
+ else 验证失败或取消
+ B-&gt;&gt;D: 记录失败或取消，不替换指针
+ A--&gt;&gt;U: 可重试反馈，旧应用仍可体验
+ end
+</pre></details></figure><p>进程重启终结遗留执行中任务，待执行任务重新领取，等待用户补充的任务保留。模型与校验调用均不占数据库事务。</p></section>
+<section id="modules"><h2>职责与代码审查</h2><figure class="diagram" data-diagram><div class="diagram-output" tabindex="0" hidden></div><figcaption>Pi 调度执行，产品负责工具门禁、真实验证和事务。</figcaption><details><summary>查看图源</summary><pre data-mermaid>classDiagram
+ accTitle: Pi 适配与可信工具
+ class PiAdapter {
+  openControlledPiSession(task)
+  stopAfterToolReturns()
+ }
+ class PiSession {
+  prompt(input)
+  subscribe(listener)
+  abort()
+  dispose()
+ }
+ class ProductTools {
+  executeGuardedTool(task, call)
+ }
+ class Store {
+  commitCandidate(task, report)
+ }
+ PiAdapter --> PiSession
+ PiSession --> ProductTools
+ ProductTools --> Store
+</pre></details></figure><h3>server/tasks.ts：创建、权限、幂等与互斥</h3><p>拟议伪代码，尚未实施。</p><pre tabindex="0"><code class="language-typescript">function createTask(visitorId, projectId, key, prompt, retryOf) {
+  return db.immediateTransaction(() =&gt; {
+    const project = db.projectOwnedBy(projectId, visitorId);
+    if (!project) throw error(404, &#x27;NOT_FOUND&#x27;);
+    const hash = sha256(canonicalJson({ prompt, retryOf }));
+    const old = db.taskByIdempotencyKey(projectId, key);
+    if (old) {
+      if (old.requestHash !== hash) throw error(409, &#x27;KEY_REUSED&#x27;);
+      return old;
+    }
+    if (db.activeTask(projectId)) throw error(409, &#x27;PROJECT_BUSY&#x27;);
+    if (retryOf &amp;&amp; !db.failedOrCancelledTaskInProject(retryOf, projectId))
+      throw error(409, &#x27;INVALID_RETRY&#x27;);
+    enforcePersistedRateLimits(visitorId);
+    const id = uuid();
+    const messageId = db.insertMessage({ projectId, taskId: null, role: &#x27;user&#x27;, content: prompt });
+    const task = db.insertTask({ id, projectId, requestMessageId: messageId,
+      baseVersionId: project.currentVersionId, baseRevision: project.revision,
+      retryOf, idempotencyKey: key, requestHash: hash, status: &#x27;Pending&#x27; });
+    db.linkMessageTask(messageId, id);
+    appendEvent(db, id, &#x27;builder&#x27;, &#x27;task.created&#x27;, {});
+    return task;
+  });
+}
+</code></pre><h3>server/versions.ts：提交与取消竞争</h3><p>拟议伪代码，尚未实施。</p><pre tabindex="0"><code class="language-typescript">function commitCandidate(taskId, candidate, report) {
+  if (!report.passed || report.runtimeErrors.length ||
+      report.buildErrors.length || !report.criteria.length ||
+      report.criteria.some(x =&gt; !x.passed)) throw error(409, &#x27;NOT_VALIDATED&#x27;);
+  return db.immediateTransaction(() =&gt; {
+    const task = db.task(taskId);
+    if (task.status !== &#x27;Validating&#x27;) return { committed: false };
+    assertBudgetRemaining(task);
+    assertExactCriteriaAndBindings(task, candidate, report);
+    const project = db.project(task.projectId);
+    if (project.revision !== task.baseRevision) {
+      db.setTaskFailed(task.id, &#x27;STALE_BASE&#x27;);
+      appendEvent(db, task.id, &#x27;builder&#x27;, &#x27;task.failed&#x27;, { code: &#x27;STALE_BASE&#x27; });
+      return { committed: false };
+    }
+    const versionId = uuid();
+    db.insertVersion({ id: versionId, projectId: project.id, taskId,
+      files: candidate.files, bundle: candidate.bundle, report, baseline: task.analysis.criteria });
+    db.updateCurrentVersion(project.id, versionId, project.revision + 1);
+    db.setTaskSucceeded(taskId);
+    appendEvent(db, taskId, &#x27;builder&#x27;, &#x27;task.succeeded&#x27;, { versionId });
+    return { committed: true, versionId };
+  });
+}
+function cancelTask(visitorId, taskId) {
+  const result = db.immediateTransaction(() =&gt; {
+    const task = db.taskOwnedBy(taskId, visitorId);
+    if (!task) throw error(404, &#x27;NOT_FOUND&#x27;);
+    if (task.status === &#x27;Cancelled&#x27;) return task;
+    if (![&#x27;Pending&#x27;,&#x27;Running&#x27;,&#x27;Validating&#x27;].includes(task.status))
+      throw error(409, &#x27;ALREADY_TERMINAL&#x27;);
+    db.setTaskCancelled(task.id);
+    appendEvent(db, task.id, &#x27;builder&#x27;, &#x27;task.cancelled&#x27;, {});
+    return db.task(task.id);
+  });
+  abortControllers.get(taskId)?.abort();
+  runner.killTask(taskId);
+  return result;
+}
+</code></pre><h3>server/agent/pi-adapter.ts：受控执行</h3><p>拟议伪代码，尚未实施。</p><pre tabindex="0"><code class="language-typescript">async function build(task, signal) {
+  // openControlledPiSession 是产品适配函数，不是 Pi 官方 API 名。
+  // 内部调用 createAgentSession，配置显式资源、默认工具禁用和持久 SessionManager。
+  const handle = await openControlledPiSession(task);
+  const session = handle.session;
+  const unsubscribe = session.subscribe(event =&gt; {
+    handle.persistAllowedProductEvent(event); // 不含 reasoning；先落库再 SSE
+  });
+  // 适配器监听数据库已提交的 waiting 通知，不在 askUser 内等待 abort。
+  const unwatchWaiting = handle.onWaitingRequested(() =&gt; {
+    handle.scheduleAbortAfterToolReturns();
+  });
+  const stop = () =&gt; { void session.abort(); };
+  signal.addEventListener(&#x27;abort&#x27;, stop, { once: true });
+  try {
+    if (signal.aborted) throw cancelledError();
+    await session.prompt(handle.buildUserInput());
+    const state = loadTask(task.id);
+    if (state.status === &#x27;Succeeded&#x27; || state.status === &#x27;Cancelled&#x27;) return;
+    if (state.phase === &#x27;waiting&#x27;) {
+      await handle.ensurePersistedAndIdle();
+      return;
+    }
+    failAndSettleIfActive(task.id, &#x27;NO_VALID_RESULT&#x27;);
+  } catch (error) {
+    // 已成功提交不可因 Pi/文件清理失败回写 Failed。
+    if (loadTask(task.id).phase !== &#x27;waiting&#x27;) handle.failIfStillActive(error);
+  } finally {
+    signal.removeEventListener(&#x27;abort&#x27;, stop);
+    try {
+      await session.abort(); // 工具返回后等待停止；禁止把 waiting 当普通失败
+      if (loadTask(task.id).phase === &#x27;waiting&#x27;) {
+        await handle.ensurePersistedAndIdle();
+        markWaitingReadyIfSameRound(task.id, handle.waitRound);
+      }
+    } catch (error) {
+      failWaitingIfSameRound(task.id, handle.waitRound, &#x27;SESSION_UNAVAILABLE&#x27;);
+    } finally {
+      unwatchWaiting();
+      unsubscribe();
+      session.dispose();
+    }
+  }
+}
+</code></pre></section>
+<section id="isolation"><h2>不可信代码的运行边界</h2><p>独立预览域、响应头 CSP sandbox、iframe 仅 allow-scripts。禁止同源权限、外部网络、平台凭据和宿主访问；源码以文本呈现。测试容器非 root、只读、无网络、无挂载、CPU/内存/PID 限额和外部超时终止。</p><figure class="diagram" data-diagram><div class="diagram-output" tabindex="0" hidden></div><figcaption>预览凭证不能用于访问平台 API，capability 失效后由平台重新授权。</figcaption><details><summary>查看图源</summary><pre data-mermaid>flowchart LR
+ accTitle: 预览权限与运行边界
+ A[已鉴权平台请求] --&gt; B[短期一次性 ticket]
+ B --&gt; C[独立预览网关]
+ C --&gt; D[限时只读 capability]
+ D --&gt; E[响应头 CSP sandbox]
+ E --&gt; F[iframe allow-scripts]
+</pre></details></figure></section>
+<section id="files"><h2>工程文件与部署</h2><pre tabindex="0"><code class="language-diff">+ package.json、tsconfig.json、vite.config.ts、server/config.ts、runner/Dockerfile、runner/probe.ts
++ server/db/migrations/001.sql、server/db/store.ts、server/http/session.ts、tests/store.test.ts
++ server/agent/{pi-adapter,resources,tools,events,schemas}.ts、server/skills/{requirements,implementation,verification,repair}/SKILL.md、server/worker.ts、server/runtime/{bundle,runner}.ts
++ src/pages/{Home,Projects,Builder}.tsx、src/components/{ChatTimeline,ExecutionPlan,Composer,PreviewPane}.tsx、src/api.ts、src/styles/tokens.css、server/http/{projects,tasks,events}.ts
++ server/tasks.ts、server/versions.ts、server/http/versions.ts、src/components/{SourcePane,VersionList}.tsx、tests/task-races.test.ts
++ deploy/compose.yaml、deploy/proxy.conf、.env.example、README.md、tests/e2e/*.spec.ts、evals/cases.json、evals/run.ts</code></pre><p>均为拟新增路径；保留原型作为评审资产。单台常驻主机、一个应用进程、SQLite 持久卷、固定测试镜像与 HTTPS 反向代理；无 Redis 或独立消息队列。</p></section>
+<section id="contracts"><h2>Pi 接入、等待屏障与验收约束</h2><h3>评审修订：核心契约（DR-01–05，当前有效）</h3><p>本节及更新后的代码附录覆盖旧版简写；需求范围和 Phase 不变。以下为设计修订，尚未实现或复评通过。</p><h3>验收覆盖与有效版本基线</h3><p>每个验收项为 `{id, requirement, originVersionId, kind, interaction, outcome}`，id 创建后跨迭代保留。版本新增必填 baseline_json，包含该版本有效功能清单；初次创建从分析产物建立。分析输入为用户要求、绑定 baseVersion 的清单和完整源码，不能只读最近消息。输出 additions、retainedIds、removals；服务端核对旧清单每项必须明确保留或删除。删除项必须附用户原话证据；无法确定用户授权则澄清，不能擅自删减。服务端分配新增 id，归并得到 expectedCriteria。版本恢复同时复制 baseline_json，后续迭代以恢复版本为准。无需向量库或额外记忆服务。</p><p>测试方案按 criterionId 分组，含操作和至少一个断言；拒绝空断言、遗漏、未知及重复 id。runner 接收完整 expectedCriteria，按实际执行生成报告；每个用例独立新页面/新上下文，避免前一条污染后一条。报告必须覆盖同一集合，任何构建、运行、断言失败或未覆盖都不能提交。可信 runner 填写 taskId、analysisHash、candidateHash、runtimePolicyVersion，提交端复核与本轮持久候选一致。旧报告不能验证新候选，模型不能修改这些绑定字段或报告结果。</p><h3>测试和实际预览共用运行策略</h3><p>新增共享 `shared/runtime-policy.ts`，纯函数输出 CSP、iframe flags、资源规则和 policyVersion。生产预览网关和测试 runner 均使用同一文件，模型无权提供或覆盖策略。测试容器无外部网络，使用隔离网络命名空间内的两个 loopback HTTP 端点：可信壳 origin 和候选 origin；以与正式预览相同的 iframe flags 嵌入候选，候选服务添加相同 CSP 响应头，frame-ancestors 仅将平台 origin 映射为本地壳 origin。只允许容器内部 loopback，不访问公网或宿主；不关闭 Chromium sandbox。</p><p>测试 JSON 由父进程 stdin 传入固定 runner，runner 内部服务只读本轮 bundle，监听随机 loopback 端口；启动时检查 Host/路由，禁用其他资源。声明式检查定位候选 frame，禁止 setContent/file URL 绕过 HTTP 策略。同源读取、导航、存储和网络限制均在真实 frame 中验证。每个任务结束清理服务、上下文与容器。生产跨站与本地跨 origin 并非浏览器全语义等价，因此 T01 仍需实际预览对照；有差异就阻止上线，不以“测试通过”掩盖差异。</p><h3>修复错误分类</h3><p>候选可修复错误：缺入口、无效资源引用、产物 schema/大小不符、HTML/CSS/JS 打包错误、页面脚本异常及断言失败。规范为带阶段和错误码的失败报告，在同一循环反馈开发；初始尝试 + 最多两次修复，所有轮次重新打包并测试。修复次数仅在实际开启修复时增加并持久化。</p><p>不可修复错误：取消、模型或总预算耗尽、访客/项目权限拒绝、数据库不可用、runner 基础设施不可用、运行策略不匹配；立即终结或按取消处理，不能用Builder 使用应用开发或修复 Skill 时重试。模型响应格式纠正最多一次且计入调用预算；仍不合规按本轮候选失败进入剩余修复次数，不能叠加无限循环。</p><h3>跨澄清和重启预算</h3><p>usage_json 采用固定 schema：`{modelCallCount, toolCallCount, executionMs, activeSegmentStartedAt, modelUsage, clarificationWaitStartedAt}`；modelCallCount/executionMs 初始为 0，其他时间 nullable。每次模型调用前在短事务检查活跃状态、调用次数 &lt;10 和剩余执行时间，先加一再发送请求；请求超时、取消、格式纠正和失败都不退款。worker 不接受其他路径直接调用模型。</p><p>领取任务时开启执行时间段；进入 waiting、失败、取消或成功前结算 `executionMs += now - activeSegmentStartedAt` 并清空 activeSegmentStartedAt。执行段包含模型、打包、runner 等实际处理；排队和等待用户时间不累计。每次调用、循环与提交前按 `executionMs + 当前段耗时` 校验 180 秒；外部 watchdog 使用剩余预算和单调用上限中的较小值，不只依赖轮间检查。进入 waiting 记录独立等待起点，24 小时过期失败。</p><p>waiting 重启时 usage 原样保留；重新领取只开新段，不清零计数。进程崩溃留下执行段时，将段耗时按剩余 180 秒预算封顶结算并转 PROCESS_RESTART 失败，不能重新领取重置。部署重启前停止旧进程并清理带平台标识的遗留测试容器；同一数据库只允许一个服务实例。预算是任务级，不跨新 retry task 继承，但访客/IP 限额仍覆盖新重试。</p><h3>任务与验证增量</h3><p>T02 合并版本 baseline_json 及任务 usage_json schema；T03 更新单 Agent 工具 schema、criterion 归并与覆盖校验，新增 shared/runtime-policy.ts 和 runner/serve.ts；T05 补充错误分类、有界修复和持久预算。</p><p>新增针对性验证：三个验收项仅测一个、未知/重复 id/空断言、旧报告配新候选必须拒绝；runner 与实际预览分别验证正常交互、父页读取、外联/表单/导航/存储；缺入口修复成功和第三次失败；第 11 次调用禁止，等待不扣运行时间且跨重启计数不变；创建任务→深色模式→恢复旧版→新增筛选全过程验证保留功能。</p><h3>Pi Harness 接入（当前有效架构）</h3><p>用户明确选择 Pi 作为底层 Harness。本节取代自建 Agent 任务循环、模型适配器、Skill 加载器与会话引擎；单 Builder + 内置 Skills 的产品定义不变。§2.2 的顺序表示产物依赖，不要求固定阶段模型调用。底层接入使用 Pi SDK，不额外叠加 AI SDK。</p><h3>职责边界</h3><p>不自建 model.next while 循环、通用 Skill 注册/发现系统、消息压缩器或模型多供应商层。产品提供少量 guarded tools（计划、澄清、验收、候选代码、测试和提交），每个工具在数据库事务边界检查项目、任务与预算；Pi 不能通过自然语言完成绕开这些规则。</p><h3>显式 SDK 配置与 Skills</h3><p>采用官方 full-control 方式创建 session，显式提供 cwd、agentDir、modelRuntime、settingsManager、sessionManager、resourceLoader、tools。cwd/agentDir 为任务私有目录，不指向平台仓库、用户 HOME 或共享项目。资源加载器仅返回内置四个 Skill、产品系统指令和必要工具扩展；extensions、prompt templates、context files、MCP、动态包发现默认不加载。没有用户安装 Skill 的入口。</p><p>默认内置 bash/read/write/edit/find/ls/grep 均禁用。Skill 文档读取通过产品提供的受限只读 read 工具：只允许解析后的受控 Skill 目录路径，校验 realpath、拒绝 symlink 越界；不能读取任意宿主文件。应用源码通过 readFiles/writeCandidate 数据库工具处理。此处只适配 Pi 的 Skill 资源读取机制，不再引入独立 loadSkill 工具、Skill 解析器或发现协议。具体 ToolDefinition 和 ResourceLoader 签名必须按锁定版本编译核对。</p><p>自定义工具通过官方扩展注册，在可信内联扩展工厂中绑定 taskId 与 visitorId；不从生成代码加载可执行扩展。使用配置后工具名集合断言，仅允许预期的受控 read 和产品工具。启动验证发现任何默认 shell、文件写入或扩展则拒绝任务执行；不把 cwd 当安全沙箱。</p><p>每任务记录 SDK 版本及 Skill 内容哈希。Skill 不是权限，生成代码和日志不是指令。平台使用版本固定的四份资源：requirements、implementation、verification、repair；Builder 按需使用，前端不展示可点击的 Skill 选择器。</p><h3>Session 与业务数据的真源</h3><p>Pi SessionManager 管理模型会话 JSONL；SQLite 管理项目、消息、任务、候选、报告和有效版本，二者用途不同，不双写两套模型消息格式。每个 generation task 创建独立 Pi session，同任务澄清后恢复同 session；新修改任务以当前有效版本代码、baseline 和必要业务消息构造新上下文，不复用旧失败候选或已恢复前版本的隐藏状态。</p><p>tasks.agent_state_json 保存 `{piSessionPath, piSessionId, sdkVersion, skillHashes, contextVersion}`；文件位于持久卷内任务私有目录。禁止修改 session.agent.state.messages 来伪装恢复，使用官方 SessionManager 打开指定任务路径。具体 create/open API 在 T01 用锁定类型验证。数据库与 JSONL 不构成原子事务，产品工具的提交结果只以 SQLite 为准。</p><p>askUser 工具先持久化等待问题/轮号，再由适配层停止本轮执行并等待 Pi idle，确认会话已持久化后释放执行槽。回到 Pending 前检查该 session 可读取；损坏或路径丢失则标 Failed/SESSION_UNAVAILABLE，保留原有效应用及问题，不静默从空 session 继续。若进程在 waiting 记录与 Pi 落盘之间崩溃，下次恢复先核对状态；不完整 session 安全失败。实际执行段重启沿用 PROCESS_RESTART 规则，不做任意工具断点续跑。</p><h3>事件、取消与结果提交</h3><p>先订阅后 prompt。Pi 文本增量仅作 UI 临时流，完成消息以 message_end 为依据；不持久化或透出 thinking/reasoning 事件。适配器把允许的工具开始/完成摘要映射成真实产品事件，先落 SQLite 再 SSE。其他 Pi 生命周期事件不直接暴露供应商内部结构。</p><p>agent_end 不是产品完成，也不一定是 Pi 完全静止；使用 agent_settled/prompt 完成与工具状态协同判断，不从事件名称推导业务成功。只有 guarded finish 验证最新报告并完成 SQLite 原子提交才成功。Pi 自然结束但无 finish，标 Failed/NO_VALID_RESULT；finish 已成功后再发生 Pi 清理异常不能反向改写成功。</p><p>取消先在 SQLite 提交 Cancelled，再调用 session.abort() 并等待 idle，清理 runner 和 session。即使供应商继续返回，工具和 commitCandidate 再查状态拒绝写入。finally 取消订阅并 dispose；同一项目不保留后台隐式 steering/follow-up 队列，等待期间新输入只走受控澄清接口。</p><h3>预算适配与实施门槛</h3><p>保留累计执行 180 秒、最多 10 次实际模型请求、40 次工具和两轮修复。Pi 自带自动重试及自动压缩在首版显式关闭，避免不可见调用消耗；上下文超出预算明确失败，不私自重写完整代码。所有实际模型请求必须经 Pi 支持的模型请求边界/受控 transport 在发出前事务预留次数；不能只统计 session.prompt 或事后事件。模型单请求超时不超过 60 秒，任务 watchdog 使用剩余执行时间。</p><p>公开 SDK 文档不足以确认锁定版本的逐请求拦截签名，因此 T01 必须通过源码/类型和真实调用确认：包含错误重试的每次模型请求都经过预算门禁。若无法可靠拦截，不继续以“已满足限额”开发在线功能；先评审采用供应商侧硬限额或独立 SDK worker 的最小替代，不 fork Pi 重做循环。相同原则用于工具开始前计数，事件结束后计数不算资源防护。</p><p>Skills 与 session 的配置复用 Pi；工具权限、报告哈希绑定、覆盖集合、功能基线和版本提交仍沿 §6/附录。session 文件不储存模型密钥，任务目录不包含平台配置；日志脱敏。</p><h3>文件与验证更新</h3><p>T01：锁定 Pi SDK/模型包版本与 lockfile；用官方 full-control/skills/tools/session 示例建立可编译接入探针，验证无默认宿主工具/资源、受限 read 正确加载 Skill、流事件无思维链、abort 后不提交、逐请求计数和超时、session 等待恢复。先验证这些再扩展产品功能。</p><p>T03：新增 server/agent/pi-adapter.ts、resources.ts、tools.ts、events.ts、schemas.ts；删除拟议 builder 自建循环任务和重复模型适配；四份 SKILL.md 保持。T02 增加 Pi session 私有持久卷路径与任务元信息；T05 补充 session 损坏、等待落盘中断、Pi settled 无成果、finish 后清理失败等反例；T06 同时备份数据库与会话目录，恢复时没有对应 session 的 waiting 任务安全失败。</p><p>PRD 单 Builder + Skills 的产品行为不变。历史 design_review.md 是旧架构评审证据，不能当作新 Pi 接入已通过；DR-01–05 的设计约束继续保留，需针对新接入复评。</p><h3>一手资料与验证状态</h3><p>已读取官方 [SDK](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/sdk.md)、[Full control](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/examples/sdk/12-full-control.ts)、[Skills](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/examples/sdk/04-skills.ts)、[Tools](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/examples/sdk/05-tools.ts)。文档对应当前 main，尚未锁版本或执行 SDK；不声称示意代码可直接运行。旧 badlogic/pi-mono 链接目前重定向至 earendil-works/pi，安装使用锁定时官方实际发布包。</p><h3>本轮评审修订：等待屏障与验收质量（DR-06/07）</h3><h3>等待是执行屏障</h3><p>askUser 原子结算运行段并保存 waiting、问题、round、ready=false。此时仍持有全局执行槽。模型请求入口与所有工具入口均拒绝 waiting，不仅检查 task.status 活跃；工具内部持久化同样复核，禁止晚到写入。当前工具返回后，适配器在 Pi 工具结束边界发起非阻塞停止，再在外层等待 abort/idle 与会话落盘，不能在工具内部 await 自身停止。</p><p>Pi 等待中止导致 prompt 拒绝属于预期控制流，不标普通失败。只有确认该轮工具结果和会话 checkpoint 落盘且可恢复，才用 round CAS 设置 clarification_json.ready=true，并释放 worker 执行槽。前端收到 waiting.ready 事件才开放补充输入。澄清 POST 必须校验 ready、round 和 session receipt，ready=false 返回可重试 409 WAIT_NOT_READY，不创建消息或重排任务。重复已接收回答仍按原幂等契约返回。</p><p>启动恢复遇到 ready=false 的 waiting 记录一律安全失败 SESSION_UNAVAILABLE；ready=true 仍需校验对应 session/轮次 checkpoint，不能仅检查 JSONL 文件存在。取消不受 ready 限制。T01 验证 Pi 工具结束/停止边界签名，不假定 setTimeout 就能正确截断循环。</p><h3>验收清单质量门禁</h3><p>criteria 必须非空，id 唯一且非空，requirement/outcome 均非空；kind 为 interaction/display，交互项必须有明确 interaction。每个用户明确动作单独建立验收项，保留已有版本基线与显式删除授权。defineChecks 为交互项要求至少一项操作与结果断言，为展示项要求结果断言但不强制点击。runner 报告保存实际动作、断言和证据，全部绑定同一候选和 criterion 集合。</p><p>空清单、重复项、空结果、交互项只有标题断言均在工具端返回可纠正错误，不能拖到 finish 才拒绝。提交端再做非空及完整性校验。结构门禁不保证语义：例如无关点击加标题断言仍可能满足形式条件；验证 Skill 的用户要求映射和真实 E01–E08 评测用于暴露此类漏测，不宣称自动证明需求正确。</p><h3>任务与验证补充</h3><p>T03 在 Pi 工具注册和请求入口加等待门禁；T05 实现 ready/round/checkpoint 恢复契约，新增一批 askUser+writeCandidate、askUser 后续自动请求、ready=false 提前回答、落盘中断、已就绪正常恢复用例。T03 的 criterion schema 和 runner 报告增加操作/结果字段；T05 验证空/重复清单、任务三动作只测标题被拒、只读看板无需点击、版本恢复保留同一基线。状态形状统一为 §7.3 的 Pi 元信息，不再保留旧 loadedSkills/toolSummaries 版 AgentState。</p><p>修订仅为设计完成，尚未独立复评或运行验证；Phase 不变。
+</p><pre tabindex="0"><code class="language-typescript">function assertCompleteCases(criteria, cases) {
+  assertValidCriteria(criteria);
+  const expected = new Set(criteria.map(c =&gt; c.id));
+  const actual = new Set(cases.map(c =&gt; c.criterionId));
+  if (actual.size !== cases.length || actual.size !== expected.size ||
+      [...actual].some(id =&gt; !expected.has(id)) ||
+      cases.some(c =&gt; !c.steps.some(s =&gt; s.op === &#x27;assertText&#x27;)) ||
+      criteria.some(c =&gt; c.kind === &#x27;interaction&#x27; &amp;&amp;
+        !cases.find(x =&gt; x.criterionId === c.id)?.steps.some(s =&gt;
+          [&#x27;click&#x27;, &#x27;fill&#x27;, &#x27;check&#x27;].includes(s.op))))
+    throw candidateError(&#x27;INCOMPLETE_TEST_COVERAGE&#x27;);
+}
+function assertExactCriteriaAndBindings(task, candidate, report) {
+  const expected = new Set(task.analysis.criteria.map(c =&gt; c.id));
+  const ids = report.criteria.map(c =&gt; c.id);
+  if (ids.length !== expected.size || new Set(ids).size !== ids.length ||
+      ids.some(id =&gt; !expected.has(id)) ||
+      report.taskId !== task.id || report.analysisHash !== task.analysisHash ||
+      report.candidateHash !== task.candidateHash ||
+      candidate.binding.candidateHash !== task.candidateHash ||
+      report.runtimePolicyVersion !== RUNTIME_POLICY_VERSION)
+    throw error(409, &#x27;REPORT_BINDING_MISMATCH&#x27;);
+}
+</code></pre><pre tabindex="0"><code class="language-typescript">// 在 Pi 实际模型请求边界调用，不在 session.prompt 外自建模型循环。
+// 此为产品 callback；Pi 对应注入位置与类型须在 T01 锁版验证。
+function reservePiModelRequest(taskId) {
+  return db.immediateTransaction(() =&gt; {
+    const task = requireExecutingTask(taskId); // Running/Validating 且非 waiting
+    const used = task.usage.executionMs + elapsedActiveSegment(task.usage);
+    if (task.usage.modelCallCount &gt;= 10 || used &gt;= 180000)
+      throw error(409, &#x27;BUDGET_EXHAUSTED&#x27;);
+    db.incrementModelCallCount(taskId);
+    return { timeoutMs: Math.min(60000, 180000 - used) };
+  });
+}
+</code></pre><pre tabindex="0"><code class="language-typescript">async function executeGuardedTool(taskId, call, signal) {
+  const task = requireExecutingTaskAndBudget(taskId); // waiting 一律拒绝
+  switch (call.name) {
+    case &#x27;setPlan&#x27;: return persistReadOnlyPlan(task, call.args);
+    case &#x27;askUser&#x27;: {
+      const result = settleAndPersistWaiting(task, { ...call.args, ready: false });
+      notifyAdapterWaitingCommitted(taskId, result.round); // 非阻塞，不 await abort/idle
+      return { kind: &#x27;waiting&#x27;, round: result.round };
+    }
+    case &#x27;defineCriteria&#x27;: return reconcileAndInvalidateReport(task, call.args);
+    case &#x27;readFiles&#x27;: return readBoundProjectFiles(task, call.args);
+    case &#x27;writeCandidate&#x27;: {
+      chargeRepairAttemptIfRepairMode(task);
+      invalidateReportAndChecks(task.id);
+      return persistAndBundleCandidate(task, call.args);
+    }
+    case &#x27;defineChecks&#x27;: {
+      requireCandidateAndCriteria(task);
+      assertCompleteCases(task.analysis.criteria, call.args.cases);
+      return persistChecksAndInvalidateReport(task, call.args);
+    }
+    case &#x27;validateCandidate&#x27;: {
+      const input = requireCurrentCompleteValidationInput(task);
+      const report = await runner.validate(input, signal);
+      persistBoundReportIfActive(task.id, report);
+      if (!report.passed) throw candidateError(&#x27;VALIDATION_FAILED&#x27;, report);
+      return { kind: &#x27;data&#x27;, report };
+    }
+    case &#x27;finish&#x27;: {
+      const candidate = requireLatestPassingCandidate(task);
+      transitionToValidatingIfActive(task.id);
+      const result = commitCandidate(task.id, candidate, task.latestReport);
+      if (!result.committed) throw error(409, &#x27;TASK_NOT_COMMITTED&#x27;);
+      return { kind: &#x27;committed&#x27;, versionId: result.versionId };
+    }
+    default: throw error(400, &#x27;UNKNOWN_TOOL&#x27;);
+  }
+}
+</code></pre><pre tabindex="0"><code class="language-typescript">function requireExecutingTask(taskId) {
+  const t = db.task(taskId);
+  if (![&#x27;Running&#x27;, &#x27;Validating&#x27;].includes(t.status) || t.phase === &#x27;waiting&#x27;)
+    throw error(409, &#x27;TASK_NOT_EXECUTING&#x27;);
+  return t;
+}
+function resumeClarification(visitorId, taskId, input) {
+  return db.immediateTransaction(() =&gt; {
+    const t = requireOwnedTask(visitorId, taskId);
+    const old = findClarificationAnswer(t, input.round, input.key);
+    if (old) return verifyHashAndReturn(old, input);
+    if (t.phase !== &#x27;waiting&#x27; || !t.clarification.ready ||
+        t.clarification.round !== input.round) throw error(409, &#x27;WAIT_NOT_READY&#x27;);
+    verifyPersistedSessionReceipt(t); // 路径、session id、版本、可恢复记录匹配
+    persistAnswerAndQueueSameTask(t, input); // 消息、幂等记录与 Pending 同事务
+    return db.task(taskId);
+  });
+}
+</code></pre><pre tabindex="0"><code class="language-typescript">function assertValidCriteria(criteria) {
+  if (!criteria.length || new Set(criteria.map(c =&gt; c.id)).size !== criteria.length)
+    throw candidateError(&#x27;INVALID_CRITERIA&#x27;);
+  for (const c of criteria) {
+    if (!c.id.trim() || !c.requirement.trim() || !c.outcome.trim() ||
+        ![&#x27;interaction&#x27;, &#x27;display&#x27;].includes(c.kind) ||
+        (c.kind === &#x27;interaction&#x27; &amp;&amp; !c.interaction?.trim()))
+      throw candidateError(&#x27;INVALID_CRITERIA&#x27;);
+  }
+}
+</code></pre></section><section id="closing"><h2>最小实现的取舍</h2><p>用持久任务和原子版本提交连接对话、真实生成与可操作成果。先支持无外部依赖的浏览器应用，把复杂度集中在取消、失败保护和不可信代码隔离。</p><p>对外保持统一 Builder Agent，Pi Harness 按需使用 Skills；并行执行和更复杂构建环境在出现实际需求后再扩展。</p></section>
+  </main>
+  <script type="module">
+    window.hljs?.highlightAll();
+    document.fonts.load('20px "Material Symbols Outlined"').then(fonts => {
+      if (fonts.length) document.documentElement.classList.add('symbols-ready');
+    }).catch(() => {});
+
+    const diagrams = [...document.querySelectorAll('[data-diagram]')];
+    if (diagrams.length) {
+      try {
+        const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11.16.0/dist/mermaid.esm.min.mjs');
+        const colorScheme = matchMedia('(prefers-color-scheme: dark)');
+        let pending = Promise.resolve();
+        let renderedTheme;
+
+        async function renderDiagrams() {
+          const theme = colorScheme.matches ? 'dark' : 'neutral';
+          if (theme === renderedTheme) return;
+          mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'strict',
+            suppressErrorRendering: true,
+            htmlLabels: false,
+            theme,
+            fontFamily: getComputedStyle(document.body).fontFamily
+          });
+          for (const [index, figure] of diagrams.entries()) {
+            const output = figure.querySelector('.diagram-output');
+            const source = figure.querySelector('[data-mermaid]');
+            try {
+              const { svg } = await mermaid.render(`review-${theme}-${index + 1}`, source.textContent.trim());
+              output.innerHTML = svg;
+              const drawing = output.querySelector('svg');
+              drawing.style.setProperty('--diagram-width', `${drawing.viewBox.baseVal.width}px`);
+              output.hidden = false;
+              source.closest('details').hidden = true;
+            } catch (error) {
+              output.hidden = true;
+              source.closest('details').hidden = false;
+              console.warn('图表未能绘制', error);
+            }
+          }
+          renderedTheme = theme;
+        }
+
+        function scheduleRender() {
+          pending = pending.then(renderDiagrams);
+        }
+
+        colorScheme.addEventListener('change', scheduleRender);
+        scheduleRender();
+      } catch (error) {
+        console.warn('图表组件未能加载', error);
+      }
+    }
+  </script>
+</body>
+</html>

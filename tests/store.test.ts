@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {Store,hash} from '../server/store.js';
+function fixture(){const s=new Store(':memory:');s.db.prepare('INSERT INTO visitors VALUES(?,?)').run('v',hash('token'));return s}
+test('idempotent creation and project mutex',()=>{const s=fixture();try{const t=s.create('v','p','build tasks','k',true);assert.equal(s.create('v','p','build tasks','k',true).id,t.id);assert.throws(()=>s.create('v','p','change','k2'));assert.throws(()=>s.create('other','p','build tasks','k',true));}finally{s.db.close()}});
+test('cancel blocks late commit and creates no version',()=>{const s=fixture();try{const t=s.create('v','p','build tasks','k',true);s.cancel(t.id);assert.throws(()=>s.commit(t.id));assert.equal((s.db.prepare('SELECT count(*) n FROM versions').get() as any).n,0)}finally{s.db.close()}});

@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="zh-CN" data-generated-by="my-render-design-html">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="referrer" content="no-referrer">
+  <title>项目 History 版本管理</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&amp;icon_names=account_tree,code,database,folder,route&amp;display=block">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github.min.css" media="(prefers-color-scheme: light)">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/styles/github-dark.min.css" media="(prefers-color-scheme: dark)">
+  <script defer src="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11.11.1/highlight.min.js"></script>
+  <!-- 下方样式和首屏 SVG 是示例，可按方案主题调整配色、字体与构图。 -->
+  <style>
+    :root {
+      color-scheme: light dark;
+      --system-accent: #315db6;
+      --accent: var(--project-accent, var(--system-accent));
+      --page: #f7f8fa;
+      --panel: #fff;
+      --soft: #eff1f5;
+      --ink: #172132;
+      --muted: #515d6d;
+      --line: #d9dee7;
+      font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--page);
+      color: var(--ink);
+    }
+    @supports (color: AccentColor) {
+      :root { --system-accent: AccentColor; }
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --page: #12161e;
+        --panel: #1a202b;
+        --soft: #222a38;
+        --ink: #edf0f5;
+        --muted: #b1bdd0;
+        --line: #384353;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      max-width: 76rem;
+      margin: 0 auto;
+      padding: 0 clamp(1rem, 4vw, 3.5rem);
+      line-height: 1.7;
+      accent-color: var(--accent);
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: .25em; }
+    p, ul { margin: .6rem 0 0; }
+    h1, h2, h3 { margin: 0; line-height: 1.25; }
+    h1 { font-size: clamp(2.35rem, 4.4vw, 3.75rem); letter-spacing: -.045em; text-wrap: balance; }
+    h2 { font-size: clamp(1.45rem, 3vw, 2rem); }
+    h3 { font-size: 1.12rem; }
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+      gap: clamp(1.25rem, 4vw, 3rem);
+      align-items: center;
+      padding-block: clamp(2.5rem, 8vw, 6rem) clamp(1.75rem, 5vw, 3.5rem);
+      border-top: 4px solid var(--accent);
+    }
+    .eyebrow { margin: 0 0 .8rem; color: var(--muted); font-size: .85rem; font-weight: 650; }
+    .lead { max-width: 32em; margin-top: 1rem; color: var(--muted); font-size: 1.1rem; }
+    .hero-graphic, .diagram, .table-scroll {
+      min-width: 0;
+      border: 1px solid var(--line);
+      border-radius: 1rem;
+      background: var(--panel);
+    }
+    .hero-graphic { margin: 0; padding: clamp(.6rem, 1.6vw, 1.15rem); }
+    .hero-graphic svg { display: block; width: 100%; height: auto; color: var(--ink); }
+    .hero-graphic .track { fill: none; stroke: var(--line); }
+    .hero-graphic .route { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+    .hero-graphic .arrow { fill: var(--accent); }
+    .hero-graphic .node { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+    .hero-graphic .node-primary { fill: var(--soft); stroke: var(--accent); stroke-width: 2; }
+    .hero-graphic .node-kind { fill: var(--muted); font-size: 15px; }
+    .hero-graphic .node-label { fill: currentColor; font-size: 21px; font-weight: 650; }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .4rem 1.25rem;
+      padding-block: .8rem;
+      border-block: 1px solid var(--line);
+      font-size: .92rem;
+    }
+    main { padding-bottom: 4rem; }
+    section { padding-block: clamp(1.55rem, 4vw, 2.75rem); border-bottom: 1px solid var(--line); }
+    section > p, section > ul { max-width: 58em; }
+    section > h3 { margin-top: 1.4rem; }
+    figure { margin: 1rem 0 0; }
+    .diagram, .table-scroll { padding: clamp(.75rem, 2vw, 1.25rem); }
+    .diagram-output, .table-scroll, pre { overflow-x: auto; }
+    .diagram-output > svg {
+      display: block;
+      width: clamp(calc(var(--diagram-width) * .85), 100%, var(--diagram-width));
+      max-width: none !important;
+      height: auto;
+      margin-inline: auto;
+    }
+    figcaption, summary { color: var(--muted); font-size: .9rem; }
+    .diagram-output:not([hidden]) + figcaption { margin-top: .8rem; }
+    summary { cursor: pointer; margin-top: .45rem; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: .5rem .7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+    pre, code { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; }
+    pre {
+      margin: .7rem 0 0;
+      padding: .9rem 1rem;
+      border: 1px solid var(--line);
+      border-radius: .65rem;
+      background: var(--soft);
+      font-size: .88rem;
+      line-height: 1.6;
+      tab-size: 2;
+    }
+    pre > code.hljs { padding: 0; background: transparent; }
+    :not(pre) > code { overflow-wrap: anywhere; }
+    .material-symbols-outlined { display: none; }
+    .symbols-ready .material-symbols-outlined {
+      display: inline-block;
+      margin-inline-end: .4rem;
+      vertical-align: -.12em;
+      color: var(--muted);
+      font: normal 1.25rem/1 "Material Symbols Outlined";
+      font-feature-settings: "liga";
+      white-space: nowrap;
+    }
+    @media (max-width: 46rem) {
+      .hero { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div>
+      <p class="eyebrow">技术方案 · 开发者审阅</p>
+      <h1>项目 History 版本管理</h1>
+      <p class="lead">默认保留最新代码，主动固定值得留下的版本。</p>
+    </div>
+    <figure class="hero-graphic">
+      <svg viewBox="0 0 530 230" role="img" aria-labelledby="hero-title hero-desc">
+        <title id="hero-title">代码版本保留</title>
+        <desc id="hero-desc">成功生成后只保留最新与固定版本</desc>
+        <defs>
+          <marker id="hero-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <path class="arrow" d="M0 0 L8 4 L0 8 Z"></path>
+          </marker>
+        </defs>
+        <path class="track" d="M18 43H512 M18 187H512 M265 16V214" stroke-dasharray="4 5"></path>
+        <path class="route" d="M145 116H186" marker-end="url(#hero-arrow)"></path>
+        <path class="route" d="M342 116H382" marker-end="url(#hero-arrow)"></path>
+        <rect class="node" x="14" y="81" width="130" height="70" rx="10"></rect>
+        <rect class="node-primary" x="187" y="69" width="155" height="94" rx="12"></rect>
+        <rect class="node" x="384" y="81" width="132" height="70" rx="10"></rect>
+        <g text-anchor="middle">
+          <text class="node-kind" x="79" y="105">成功生成</text>
+          <text class="node-label" x="79" y="131">新代码</text>
+          <text class="node-kind" x="265" y="105">同一事务</text>
+          <text class="node-label" x="265" y="131">更新并淘汰</text>
+          <text class="node-kind" x="450" y="105">保留集合</text>
+          <text class="node-label" x="450" y="131">最新＋固定</text>
+        </g>
+      </svg>
+      <figcaption>固定只改标记，不产生代码副本。</figcaption>
+    </figure>
+  </header>
+  <nav aria-label="页内目录">
+    <a href="#architecture">链路</a><a href="#flow">事务</a><a href="#model">数据</a><a href="#code">代码</a><a href="#changes">文件</a><a href="#decisions">取舍</a>
+  </nav>
+  <main>
+    <section id="architecture"><h2>整体链路</h2><figure class="diagram" data-diagram><div class="diagram-output" tabindex="0" hidden></div><figcaption>固定更新元数据；成功保存后在同一事务中淘汰。</figcaption><details><summary>查看图源</summary><pre data-mermaid>flowchart LR
+ accTitle: 版本保留链路
+ UI[History 固定与查看] --&gt; API[现有 HTTP 与 SSE]
+ API --&gt; Store[Store 事务]
+ Gen[Generator 成功提交] --&gt; Store
+ Store --&gt; Keep[最新版本或已固定]
+ Store --&gt; Drop[删除其余版本]
+ Gen --&gt; End[终态副本清理]
+ End --&gt; State[任务与事件去源码]
+ End --&gt; Files[停止会话后清理目录]</pre></details></figure></section><section id="flow"><h2>事务与失败边界</h2><figure class="diagram" data-diagram><div class="diagram-output" tabindex="0" hidden></div><figcaption>固定先提交则保留；淘汰先提交则固定失败，页面刷新。</figcaption><details><summary>查看图源</summary><pre data-mermaid>sequenceDiagram
+ accTitle: 固定与生成并发
+ participant U as History
+ participant S as Store
+ participant D as SQLite
+ U-&gt;&gt;S: 固定指定版本
+ S-&gt;&gt;D: BEGIN IMMEDIATE 与所有权校验
+ S-&gt;&gt;D: is_pinned = 1
+ S-&gt;&gt;D: COMMIT
+ Note over S,D: 生成先完成并淘汰目标时返回 404
+ S-&gt;&gt;D: 成功提交新版本并更新当前指针
+ S-&gt;&gt;D: 删除非当前且未固定版本
+ S-&gt;&gt;D: COMMIT</pre></details></figure><p>失败、取消、过期提交均保留当前版本。会话目录在停止模型后清理，失败在启动时重试。</p></section><section id="model"><h2>数据与兼容</h2><p>versions 新增 is_pinned，默认 0；当前指针继续保存在 projects.current_version_id。固定不复制源码、不增加 revision。</p><p>projects.history_policy 持久化准入：旧项目默认 0，新项目显式 1；淘汰函数统一校验，旧项目生成与恢复均不删。messages 增加 task_id/assistant_seq 唯一定位回复，先落库再展示，message_end 更新权威正文。events 不含源码，保持原样；旧任务无归档标记不清理。SQLite 空闲页可复用，不承诺文件立即缩小。</p></section><section id="code"><h2>核心代码设计</h2><h3>拟议代码 · server/store.ts</h3><pre tabindex="0"><code class="language-typescript">// server/store.ts：拟新增，调用时无外层事务
+pinVersion(projectId: string, versionId: string, visitorId: string) {
+  return this.transaction(() =&gt; {
+    this.own(projectId, visitorId);
+    const row = this.db.prepare(
+      &#x27;SELECT id FROM versions WHERE project_id=? AND id=?&#x27;
+    ).get(projectId, versionId);
+    if (!row) throw new Problem(404, &#x27;NOT_FOUND&#x27;);
+    this.db.prepare(
+      &#x27;UPDATE versions SET is_pinned=1 WHERE project_id=? AND id=?&#x27;
+    ).run(projectId, versionId);
+    return { id: versionId, isPinned: true };
+  });
+}
+// 仅在允许启用新保留规则的项目成功提交事务内调用。
+// 调用方已写入并验证当前版本，projectId 来自任务记录。
+private pruneVersions(projectId: string) {
+  const p = this.db.prepare(
+    &#x27;SELECT current_version_id,history_policy FROM projects WHERE id=?&#x27;
+  ).get(projectId) as {current_version_id: string | null; history_policy: number} | undefined;
+  if (!p) throw new Problem(404, &#x27;NOT_FOUND&#x27;);
+  if (p.history_policy !== 1) return; // 旧项目统一保护，恢复和生成均经过此处
+  if (!p?.current_version_id) throw new Problem(409, &#x27;CURRENT_VERSION_MISSING&#x27;);
+  const current = this.db.prepare(
+    &#x27;SELECT id FROM versions WHERE project_id=? AND id=?&#x27;
+  ).get(projectId, p.current_version_id);
+  if (!current) throw new Problem(409, &#x27;CURRENT_VERSION_MISSING&#x27;);
+  this.db.prepare(`DELETE FROM versions
+    WHERE project_id=? AND id&lt;&gt;? AND is_pinned=0`
+  ).run(projectId, p.current_version_id);
+}
+</code></pre><h3>拟议代码 · server/store.ts</h3><pre tabindex="0"><code class="language-typescript">// server/store.ts：拟议终态白名单。保持任务幂等元数据在 tasks 原列中。
+function terminalState(s: any) {
+  return {
+    dialogueArchiveVersion: s.dialogueArchiveVersion,
+    snapshotSchema: s.snapshotSchema,
+    projectKind: s.projectKind,
+    baseVersionId: s.baseVersionId, // 仅为历史引用，目标可能已被淘汰
+    baseRevision: s.baseRevision,
+    calls: s.calls, tools: s.tools, executionMs: s.executionMs,
+    repairs: s.repairs, startedAt: s.startedAt, finishedAt: s.finishedAt,
+    plan: s.plan,
+    progress: s.progress &amp;&amp; {
+      phase: s.progress.phase, message: s.progress.message,
+      updatedAt: s.progress.updatedAt
+    }
+  };
+}
+</code></pre><h3>拟议代码 · server/store.ts</h3><pre tabindex="0"><code class="language-typescript">// server/store.ts：拟议恢复逻辑，复用现有 transaction/own/version。
+restoreVersion(projectId: string, versionId: string,
+               visitorId: string, expectedRevision: number) {
+  if (!Number.isSafeInteger(expectedRevision) || expectedRevision &lt; 0)
+    throw new Problem(400, &#x27;INVALID_REQUEST&#x27;);
+  return this.transaction(() =&gt; {
+    const p = this.own(projectId, visitorId);
+    const target = this.db.prepare(
+      &#x27;SELECT id,is_pinned FROM versions WHERE project_id=? AND id=?&#x27;
+    ).get(projectId, versionId) as {id: string; is_pinned: number} | undefined;
+    if (!target) throw new Problem(404, &#x27;NOT_FOUND&#x27;);
+    if (!target.is_pinned) throw new Problem(409, &#x27;SNAPSHOT_NOT_PINNED&#x27;);
+    if (this.db.prepare(`SELECT id FROM tasks WHERE project_id=?
+        AND status IN (&#x27;Pending&#x27;,&#x27;Running&#x27;,&#x27;Validating&#x27;)`).get(projectId))
+      throw new Problem(409, &#x27;PROJECT_BUSY&#x27;);
+    this.version(versionId); // 规范化失败则回滚，不改变指针
+    if (p.current_version_id === versionId)
+      return { currentVersionId: versionId, revision: p.revision };
+    if (p.revision !== expectedRevision) throw new Problem(409, &#x27;STALE_BASE&#x27;);
+    this.db.prepare(`UPDATE projects SET current_version_id=?,
+      revision=revision+1,updated_at=? WHERE id=?`
+    ).run(versionId, Date.now(), projectId);
+    this.pruneVersions(projectId); // 内部统一检查 history_policy
+    return { currentVersionId: versionId, revision: p.revision + 1 };
+  });
+}
+</code></pre><h3>拟议代码 · server/store.ts</h3><pre tabindex="0"><code class="language-typescript">// Store 拟议归档骨架：seq 由 Generator 按 message_start 分配并保持到 message_end。
+// 在任何 UI 发布之前同步完成；末态正文只允许成功任务继续归档。
+archiveAssistant(taskId: string, seq: number, text: string) {
+  return this.transaction(() =&gt; {
+    const t = this.task(taskId);
+    if (![&#x27;Running&#x27;, &#x27;Validating&#x27;, &#x27;Succeeded&#x27;].includes(t.status)) return;
+    if (!text) return;
+    const old = this.db.prepare(
+      &#x27;SELECT id FROM messages WHERE task_id=? AND assistant_seq=?&#x27;
+    ).get(taskId, seq) as {id: string} | undefined;
+    if (old) {
+      this.db.prepare(&#x27;UPDATE messages SET content=? WHERE id=?&#x27;).run(text, old.id);
+    } else {
+      this.db.prepare(`INSERT INTO messages
+        (id,project_id,role,content,created_at,task_id,assistant_seq)
+        VALUES(?,?,?,?,?,?,?)`
+      ).run(uuid(), t.project_id, &#x27;assistant&#x27;, text, Date.now(), taskId, seq);
+    }
+  });
+}
+</code></pre></section><section id="restore"><h2>恢复与对话归档</h2><p>恢复前提示覆盖未固定当前代码；活跃任务返回 PROJECT_BUSY，陈旧 revision 返回 STALE_BASE。恢复切换指针且 revision 加一，调用统一准入的淘汰入口，不复制固定源码。</p><p>模型 message_start 分配序号，text_delta 同步归档后显示，message_end 更新最终正文；取消与失败保留此前可见内容，成功后仍允许模型正文归档，直到停止会话后才清理副本。</p></section><section id="changes"><h2>变更位置</h2><pre tabindex="0"><code class="language-diff">! server/store.ts — 固定与恢复、事务淘汰、终态压缩
+! server/index.ts — 固定及恢复接口与详情元数据
+! server/generate.ts — 会话清理
+! server/progress.ts — 终态事件边界
+! src/main.tsx — 版本元数据传递
+! src/components/BuilderWorkspace.tsx — 固定与失效回退
+! src/components/ChatTimeline.tsx — 从 messages 展示流式回复
+! src/light-theme.css — 固定按钮与标签</code></pre></section><section id="decisions"><h2>待定边界</h2><p>对话完整保留；首版支持固定与恢复。恢复切换当前指针，不复制代码；活跃任务阻止恢复，revision 防止陈旧覆盖。存量迁移方式待确定。</p><p>一个字段复用现有版本表，避免引入额外版本服务；终态副本清理共同控制源码存储增长。</p></section>
+  </main>
+  <script type="module">
+    window.hljs?.highlightAll();
+    document.fonts.load('20px "Material Symbols Outlined"').then(fonts => {
+      if (fonts.length) document.documentElement.classList.add('symbols-ready');
+    }).catch(() => {});
+
+    const diagrams = [...document.querySelectorAll('[data-diagram]')];
+    if (diagrams.length) {
+      try {
+        const { default: mermaid } = await import('https://cdn.jsdelivr.net/npm/mermaid@11.16.0/dist/mermaid.esm.min.mjs');
+        const colorScheme = matchMedia('(prefers-color-scheme: dark)');
+        let pending = Promise.resolve();
+        let renderedTheme;
+
+        async function renderDiagrams() {
+          const theme = colorScheme.matches ? 'dark' : 'neutral';
+          if (theme === renderedTheme) return;
+          mermaid.initialize({
+            startOnLoad: false,
+            securityLevel: 'strict',
+            suppressErrorRendering: true,
+            htmlLabels: false,
+            theme,
+            fontFamily: getComputedStyle(document.body).fontFamily
+          });
+          for (const [index, figure] of diagrams.entries()) {
+            const output = figure.querySelector('.diagram-output');
+            const source = figure.querySelector('[data-mermaid]');
+            try {
+              const { svg } = await mermaid.render(`review-${theme}-${index + 1}`, source.textContent.trim());
+              output.innerHTML = svg;
+              const drawing = output.querySelector('svg');
+              drawing.style.setProperty('--diagram-width', `${drawing.viewBox.baseVal.width}px`);
+              output.hidden = false;
+              source.closest('details').hidden = true;
+            } catch (error) {
+              output.hidden = true;
+              source.closest('details').hidden = false;
+              console.warn('图表未能绘制', error);
+            }
+          }
+          renderedTheme = theme;
+        }
+
+        function scheduleRender() {
+          pending = pending.then(renderDiagrams);
+        }
+
+        colorScheme.addEventListener('change', scheduleRender);
+        scheduleRender();
+      } catch (error) {
+        console.warn('图表组件未能加载', error);
+      }
+    }
+  </script>
+</body>
+</html>

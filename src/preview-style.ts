@@ -1,0 +1,3 @@
+// Preview-only chrome. Canonical project files remain unchanged.
+export const PREVIEW_SCROLLBARS = `<style data-atoms-preview-scrollbars>*{scrollbar-width:thin!important;scrollbar-color:#cbd0d580 transparent!important}*::-webkit-scrollbar{width:6px!important;height:6px!important}*::-webkit-scrollbar-track{background:transparent!important}*::-webkit-scrollbar-thumb{background:#cbd0d580!important;border-radius:10px!important}*::-webkit-scrollbar-thumb:hover{background:#aeb6bf!important}</style>`;
+export function stylePreviewHtml(html:string){return /<\/head\s*>/i.test(html)?html.replace(/<\/head\s*>/i,PREVIEW_SCROLLBARS+'</head>'):PREVIEW_SCROLLBARS+html}
